@@ -44,6 +44,11 @@ variable "metallb_cidr" {
   default = "192.168.50.224/28"
 }
 
+variable "ceph_cluster_cidr" {
+  type    = string
+  default = "192.168.52.0/24" # réseau de réplication Ceph (ADR-0028)
+}
+
 variable "dns_servers" {
   type    = list(string)
   default = ["1.1.1.1"]

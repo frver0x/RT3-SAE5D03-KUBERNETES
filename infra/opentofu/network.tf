@@ -28,3 +28,17 @@ resource "openstack_networking_router_interface_v2" "nodes" {
   router_id = openstack_networking_router_v2.nodes.id
   subnet_id = openstack_networking_subnet_v2.nodes.id
 }
+
+# Réseau de réplication de Ceph (ADR-0028).
+# Isolé : pas de passerelle et pas branché sur le routeur.
+
+resource "openstack_networking_network_v2" "ceph_cluster" {
+  name = "ceph-cluster-net"
+}
+
+resource "openstack_networking_subnet_v2" "ceph_cluster" {
+  name       = "ceph-cluster-subnet"
+  network_id = openstack_networking_network_v2.ceph_cluster.id
+  cidr       = var.ceph_cluster_cidr
+  no_gateway = true
+}

@@ -1,3 +1,4 @@
 sh/admin-openrc.sh
 sh/Valentin-openrc.sh
 infra/ansible/inventory/hosts.ini
+terraform/providers.sh

@@ -1,0 +1,87 @@
+locals {
+  ansible_common_vars = {
+    ansible_user                 = "cloud-user"
+    ansible_ssh_private_key_file = abspath(var.ssh_priv_key)
+    ansible_ssh_common_args      = "-o StrictHostKeyChecking=no"
+  }
+
+  control_planes = {
+    for i in range(var.cp_count) : "${var.prefix}-cp-${i + 1}" => merge(local.ansible_common_vars, {
+      ansible_host = openstack_networking_floatingip_v2.cp[i].address
+      private_ip   = openstack_networking_port_v2.cp[i].all_fixed_ips[0]
+    })
+  }
+
+  workers = {
+    for i in range(var.worker_count) : "${var.prefix}-worker-${i + 1}" => merge(local.ansible_common_vars, {
+      ansible_host = openstack_networking_floatingip_v2.worker[i].address
+      private_ip   = openstack_networking_port_v2.worker[i].all_fixed_ips[0]
+    })
+  }
+
+  k8s_cluster_vars = {
+    vip        = local.vip_ip
+    vip_public = openstack_networking_floatingip_v2.vip.address
+  }
+}
+
+# Inventaire dynamique (cloud.terraform.terraform_provider), pour lancer
+# ansible à la main après un apply.
+
+resource "ansible_group" "k8s_cluster" {
+  name      = "k8s_cluster"
+  children  = [ansible_group.kube_cp.name, ansible_group.kube_worker.name]
+  variables = local.k8s_cluster_vars
+}
+
+resource "ansible_group" "kube_cp" {
+  name = "kube_controlplane"
+}
+
+resource "ansible_group" "kube_worker" {
+  name = "kube_worker"
+}
+
+resource "ansible_host" "control_planes" {
+  for_each  = local.control_planes
+  name      = each.key
+  groups    = [ansible_group.kube_cp.name]
+  variables = each.value
+}
+
+resource "ansible_host" "workers" {
+  for_each  = local.workers
+  name      = each.key
+  groups    = [ansible_group.kube_worker.name]
+  variables = each.value
+}
+
+# Inventaire statique, écrit pendant l'apply : le state n'est pas encore
+# enregistré sur disque à ce moment-là, donc l'inventaire dynamique serait vide.
+
+resource "local_file" "ansible_inventory" {
+  filename        = "${path.module}/../ansible/inventory.tofu.yaml"
+  file_permission = "0644"
+  content = yamlencode({
+    k8s_cluster = {
+      vars = local.k8s_cluster_vars
+      children = {
+        kube_controlplane = { hosts = local.control_planes }
+        kube_worker       = { hosts = local.workers }
+      }
+    }
+  })
+}
+
+resource "terraform_data" "ansible" {
+  triggers_replace = [
+    local_file.ansible_inventory.content,
+    filesha256("${path.module}/../ansible/site.yaml"),
+  ]
+  depends_on = [openstack_compute_volume_attach_v2.ceph, openstack_networking_floatingip_v2.vip]
+
+  provisioner "local-exec" {
+    working_dir = "${path.module}/../ansible"
+    command     = "ansible-playbook -i inventory.tofu.yaml site.yaml"
+  }
+}

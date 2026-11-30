@@ -1,3 +1,0 @@
-# Surcharge pour le test local : l'API de kind à la place de la VIP
-k8sServiceHost: cilium-test-control-plane
-k8sServicePort: 6443

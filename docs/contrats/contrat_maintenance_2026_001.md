@@ -9,7 +9,7 @@
 | Prestataire | VARP |
 | Contrat lié | CTR-PRE-2026-001 |
 | Début | À la date fixée par écrit par les parties, au plus tôt à la recette finale (J4, prévue le 29/01/2027) |
-| Version | 1.0 |
+| Version | 1.1, remplace la version 1.0 du 30/11/2026 |
 
 Document établi par VARP pour Kubenstein Inc.
 
@@ -31,9 +31,9 @@ Le cluster (3 control planes et ses workers) et les composants livrés au titre 
 
 * Supervision des alertes pendant les heures ouvrées.
 * Correctifs du système et des composants une fois par mois, dans une fenêtre annoncée à l'avance.
-* Contrôle des sauvegardes Velero et etcd chaque jour ouvré, et un test de restauration par trimestre.
+* Contrôle des sauvegardes Velero, etcd et Vault chaque jour ouvré (durée de garde : cahier des charges, section 7.8), et un test de restauration par trimestre.
 * Pour le matériel fourni : déclaration des pannes au constructeur et suivi de l'intervention sous garantie.
-* Traitement des incidents selon les délais de l'article 5.
+* Traitement des incidents selon les délais de l'article 5, compris dans les 2 jours-homme par mois.
 * Un rapport mensuel : disponibilité, incidents, mises à jour, état des sauvegardes.
 * 2 jours-homme (14 heures) d'intervention par mois, non reportables d'un mois sur l'autre.
 
@@ -53,6 +53,8 @@ Heures ouvrées : du lundi au vendredi, de 9 h à 18 h, hors jours fériés. Le 
 | Critique | Cluster ou API Kubernetes indisponible | 1 heure ouvrée |
 | Majeure | Service dégradé, Ceph en alerte, serveur en panne, sauvegarde en échec | 4 heures ouvrées |
 | Mineure | Gêne sans impact sur la production | Jour ouvré suivant |
+
+Les objectifs de service sont les suivants.
 
 | Indicateur | Valeur |
 | --- | --- |
@@ -91,7 +93,7 @@ La maintenance est facturée chaque mois, en début de mois, payable à 30 jours
 
 ## ARTICLE 10 · ACCÈS, CONFIDENTIALITÉ ET DONNÉES PERSONNELLES
 
-Le Prestataire utilise des comptes nominatifs. Les secrets restent dans Vault, sauf les secrets de bootstrap (cahier des charges, section 7.9), et ne sont jamais écrits en clair. Chaque partie garde confidentielles les informations reçues de l'autre, pendant le contrat et 3 ans après sa fin. Ce qui est publié, avec l'accord du Client, dans le dépôt GitHub public du projet n'est pas couvert par cette confidentialité. À la fin du contrat, les accès du Prestataire sont supprimés.
+Le Prestataire utilise des comptes nominatifs. Les secrets restent dans Vault, sauf les secrets de bootstrap (cahier des charges, section 7.9), et ne sont jamais écrits en clair. Chaque partie garde confidentielles les informations reçues de l'autre, pendant le contrat et 3 ans après sa fin. Ce qui est publié, avec l'accord du Client, dans le dépôt GitHub public du projet n'est pas couvert par cette confidentialité. Pendant le contrat, le Prestataire garde les parts de descellement (unseal) de Vault. À la fin du contrat, il les rend au Client avec les autres secrets, et ses accès sont supprimés.
 
 Si le Prestataire accède à des données personnelles, il agit comme sous-traitant du Client au sens de l'article 28 du RGPD. Il les traite seulement sur instruction écrite, les garde dans l'Union européenne, en limite l'accès aux personnes tenues à la confidentialité, n'ajoute aucun autre sous-traitant sans accord écrit, signale toute violation sous 48 heures après en avoir eu connaissance, aide le Client à respecter ses obligations (droits des personnes, sécurité, violations) et, au choix du Client, supprime ou rend ces données à la fin du contrat. Avant tout accès, les parties signent une annexe qui fixe les données, les personnes concernées, la finalité, la durée, les mesures de sécurité et les modalités d'audit.
 

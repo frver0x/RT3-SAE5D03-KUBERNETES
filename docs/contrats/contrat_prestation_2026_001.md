@@ -1,15 +1,15 @@
 # CONTRAT DE PRESTATION
 
-**MIGRATION KUBERNETES EKS VERS KUBEADM HA**
+**CLUSTER KUBERNETES HAUTE DISPONIBILITÉ AVEC KUBEADM**
 
 |  |  |
 | --- | --- |
 | Référence | **CTR-PRE-2026-001** |
 | Client | Kubenstein Inc |
 | Prestataire | VARP |
-| Documents liés | Devis DEV-2026-001 et cahier des charges CDC v0.1 |
+| Documents liés | Devis DEV-2026-001 version 1.1 et cahier des charges CDC v0.2 |
 | Date | 30/11/2026 |
-| Version | 1.0 |
+| Version | 1.1, remplace la version 1.0 du 30/11/2026 |
 
 Document établi par VARP pour Kubenstein Inc.
 
@@ -23,11 +23,11 @@ Il a été convenu ce qui suit.
 
 ## ARTICLE 1 · OBJET
 
-Le Prestataire conçoit, installe et documente pour le Client un cluster Kubernetes installé avec kubeadm, en haute disponibilité, redéployable à tout moment par du code versionné, afin de remplacer l'environnement AWS EKS actuel. Si le Client retient l'option matériel du devis, le Prestataire fournit et installe aussi le matériel de production chez le Client.
+Le Prestataire conçoit, installe et documente pour le Client un cluster Kubernetes installé avec kubeadm, en haute disponibilité, redéployable à tout moment par du code versionné, avec une application de démonstration neuve. Si le Client retient l'option matériel du devis, le Prestataire fournit et installe aussi le matériel de production chez le Client.
 
 ## ARTICLE 2 · DOCUMENTS CONTRACTUELS
 
-Le contrat se compose, par ordre de priorité décroissant : des avenants signés, de l'annexe sur les données personnelles si elle est signée (article 13), du présent contrat, du devis DEV-2026-001, du cahier des charges CDC v0.1 et de ses annexes (les annexes prévalent sur le document principal), puis du bon de commande du Client. En cas de contradiction, le document de rang supérieur l'emporte.
+Le contrat se compose, par ordre de priorité décroissant : des avenants signés, de l'annexe sur les données personnelles si elle est signée (article 13), du présent contrat, du devis DEV-2026-001 version 1.1, du cahier des charges CDC v0.2 et de ses annexes (les annexes prévalent sur le document principal), puis du bon de commande du Client. En cas de contradiction, le document de rang supérieur l'emporte.
 
 ## ARTICLE 3 · PÉRIMÈTRE
 
@@ -36,10 +36,10 @@ Le contrat se compose, par ordre de priorité décroissant : des avenants signé
 * Réseau avec Cilium, exposition des services avec MetalLB, stockage distribué avec Rook-Ceph.
 * Déploiement continu avec ArgoCD, supervision avec Prometheus et Grafana.
 * Sauvegarde et restauration avec Velero, secrets gérés dans Vault.
-* Migration de l'application de référence depuis EKS, avec deux répétitions et un retour arrière prévu.
+* Application de démonstration neuve : site web, API et base PostgreSQL. La migration depuis EKS (EX-01 du bon de commande) est retirée du périmètre, à la demande orale du Client du 30/11/2026. La signature du présent contrat confirme ce retrait par écrit.
 * Upgrade du cluster vers la version cible fixée au cahier des charges (section 7.6), documentée puis réalisée.
 
-Tous les jalons sont livrés sur les machines virtuelles de la plateforme de recette. Les autres applications à migrer font l'objet d'un avenant, après l'audit prévu au devis.
+Tous les jalons sont livrés sur les machines virtuelles de la plateforme de recette. La migration d'applications depuis EKS, si le Client la demande, fait l'objet d'un avenant.
 
 ## ARTICLE 4 · LIVRABLES
 
@@ -50,6 +50,9 @@ Tous les jalons sont livrés sur les machines virtuelles de la plateforme de rec
 * Documentation de la gestion des secrets avec Vault et de la configuration des control planes.
 * Tableau de bord Grafana personnalisé.
 * Documentation de l'upgrade, validée par une upgrade réelle.
+* Application de démonstration (site web, API, base PostgreSQL) : code, manifestes et tests.
+
+La liste complète des livrables est au cahier des charges (section 13).
 
 ## ARTICLE 5 · PLANNING
 
@@ -68,9 +71,9 @@ Le projet est conduit en Scrum pendant les 3 sprints et en Kanban pendant la pé
 
 ## ARTICLE 7 · OBLIGATIONS DU CLIENT
 
-* Donner l'export EKS, si le Client peut en fournir un, sous 3 jours ouvrés après la signature. Sans export, la migration est démontrée sur un cluster qui simule EKS.
 * Désigner un interlocuteur unique disposant d'un pouvoir de décision.
 * Valider ou refuser chaque jalon par écrit sous 5 jours ouvrés.
+* Confirmer par écrit la version cible de l'upgrade avant le 21/01/2027 (cahier des charges, section 7.6) et permettre le réglage de ses postes de démonstration (section 7.10).
 * Si l'option matériel est retenue : donner accès à la salle, avec la fibre et la climatisation en service, et répondre au questionnaire sur la salle avant la commande ferme. Si les lignes électriques de 63 A et de 32 A manquent, l'électricien du Prestataire les pose, sur devis séparé après la visite.
 
 ## ARTICLE 8 · RECETTE
@@ -79,7 +82,7 @@ Le projet est conduit en Scrum pendant les 3 sprints et en Kanban pendant la pé
 
 ## ARTICLE 9 · PRIX ET PAIEMENT
 
-La prestation est un forfait de **24 000 € HT** (28 800 € TTC), soit 40 jours-homme à 600 € HT. Elle est payée à 30 % à la signature, 30 % à la validation de J2 et 40 % au procès-verbal de recette J4 ou, à défaut de réponse du Client, à l'acceptation de J4 prévue à l'article 8. La mise en service sur le matériel, si elle est commandée, est facturée à sa réalisation.
+La prestation est un forfait de **22 800 € HT** (27 360 € TTC), soit 38 jours-homme à 600 € HT. Elle est payée à 30 % à la signature, 30 % à la validation de J2 et 40 % au procès-verbal de recette J4 ou, à défaut de réponse du Client, à l'acceptation de J4 prévue à l'article 8. La mise en service sur le matériel, si elle est commandée, est facturée à sa réalisation.
 
 Les factures sont payables à 30 jours date de facture, par virement. Tout retard entraîne des pénalités au taux directeur de la BCE majoré de 10 points (art. L441-10 du Code de commerce) et une indemnité forfaitaire de 40 € pour frais de recouvrement (art. D441-5).
 

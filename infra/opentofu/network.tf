@@ -14,8 +14,8 @@ resource "openstack_networking_subnet_v2" "nodes" {
   dns_nameservers = var.dns_servers
 
   allocation_pool {
-    start = cidrhost(var.nodes_cidr, 50)
-    end   = cidrhost(var.nodes_cidr, 99)
+    start = cidrhost(var.nodes_cidr, 100)
+    end   = cidrhost(var.nodes_cidr, 199)
   }
 }
 

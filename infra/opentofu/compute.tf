@@ -1,5 +1,5 @@
 locals {
-  vip_ip = cidrhost(var.nodes_cidr, 101)
+  vip_ip = cidrhost(var.nodes_cidr, 10)
 }
 
 resource "openstack_compute_keypair_v2" "admin" {

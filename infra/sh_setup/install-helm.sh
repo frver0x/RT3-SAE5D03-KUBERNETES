@@ -1,2 +1,2 @@
 #!/bin/bash
-sudo dnf install helm
+sudo dnf install -y helm

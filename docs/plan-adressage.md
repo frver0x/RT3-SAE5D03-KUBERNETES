@@ -22,8 +22,8 @@
 | `.50` → `.99` | Réservé |
 | `.100` → `.199` | Pool DHCP Neutron |
 | `.200` → `.223` | Réservé |
-| `.224` → `.233` | Pool MetalLB (10 adresses) |
-| `.234` → `.254` | Réservé |
+| `.224` → `.239` | Pool MetalLB (`192.168.50.224/28`) |
+| `.240` → `.254` | Réservé |
 
 ### Machines
 
@@ -45,6 +45,6 @@
 | `192.168.50.1` | Passerelle | vRouter |
 | `192.168.50.10` | VIP de l'API (port 6443) | kube-vip |
 | `192.168.50.225` | Gateway (ArgoCD, Grafana, applis) | MetalLB |
-| `192.168.50.226` → `.233` | Libres pour d'autres LoadBalancer | MetalLB |
+| `192.168.50.226` → `.239` | Libres pour d'autres LoadBalancer | MetalLB |
 | `172.21.0.1` | Service `kubernetes` (API interne) | Kubernetes |
 | `172.21.0.10` | CoreDNS | Kubernetes |

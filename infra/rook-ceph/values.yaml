@@ -1,0 +1,12 @@
+# Opérateur Rook : installe et surveille Ceph (chart rook-ceph v1.21.3).
+# Seulement les valeurs différentes de celles du chart.
+
+resources:
+  requests:
+    # 200m par défaut. Réduit car Ceph demande déjà presque tous les vCPU
+    # des 3 workers (CDC v0.2, annexe E, section 8.2).
+    # À revoir après le premier déploiement si l'opérateur est trop lent.
+    cpu: 100m
+
+# Ne jamais passer crds.enabled à false après l'installation :
+# le cluster Ceph peut être détruit.

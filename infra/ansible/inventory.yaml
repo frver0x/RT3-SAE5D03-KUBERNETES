@@ -1,0 +1,3 @@
+plugin: cloud.terraform.terraform_provider
+project_path: ../opentofu   # où se trouve ton state
+binary_path: tofu           # utiliser tofu au lieu de terraform

@@ -1,0 +1,147 @@
+---
+- name: Attendre que les VMs soient prêtes
+  hosts: k8s_cluster
+  gather_facts: false
+  tasks:
+    - name: Attendre SSH
+      ansible.builtin.wait_for_connection:
+        delay: 10
+        timeout: 300
+
+    - name: Attendre la fin de cloud-init
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+
+---
+- name: Paquets de base
+  hosts: k8s_cluster
+  become: true
+  vars:
+    k8s_version: v1.37
+    crio_version: v1.37
+  tasks:
+
+    - name: Mettre à jour tous les paquets
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+        update_cache: true
+      register: dnf_update
+
+    - name: Nettoyer les paquets orphelins
+      ansible.builtin.dnf:
+        autoremove: true
+ 
+    - name: Installer les modules noyau complets
+      ansible.builtin.dnf:
+        name: kernel-modules-extra
+        state: latest
+      register: kmods
+
+    - name: Redémarrer si nécessaire
+      ansible.builtin.reboot:
+      when: dnf_update.changed
+
+    - name: Installer les paquets de base
+      ansible.builtin.package:
+        name:
+          - epel-release
+        state: present
+
+    - name: Installation des dépôts Kubernetes
+      ansible.builtin.yum_repository:
+        name: kubernetes
+        description: Kubernetes
+        baseurl: "https://pkgs.k8s.io/core:/stable:/{{ k8s_version }}/rpm/"
+        gpgcheck: true
+        gpgkey: "https://pkgs.k8s.io/core:/stable:/{{ k8s_version }}/rpm/repodata/repomd.xml.key"
+        exclude: [kubelet, kubeadm, kubectl, cri-tools, kubernetes-cni]
+
+    - name: Installation des dépôts CRI-O
+      ansible.builtin.yum_repository:
+        name: cri-o
+        description: cri-o
+        baseurl: "https://download.opensuse.org/repositories/isv:/cri-o:/stable:/{{ crio_version }}/rpm/"
+        gpgcheck: true
+        gpgkey: "https://download.opensuse.org/repositories/isv:/cri-o:/stable:/{{ crio_version }}/rpm/repodata/repomd.xml.key"
+ 
+    - name: Installation des différents paquets pour kubernetes
+      ansible.builtin.dnf:
+        disable_excludes: kubernetes
+        name:
+          - cri-o
+          - kubectl
+          - kubeadm
+          - kubelet
+          - neovim
+          - nano
+          - container-selinux
+          - helm
+          - nmap-ncat
+        state: present
+        install_weak_deps: false
+
+    - name: SELinux en permissive
+      ansible.posix.selinux:
+        policy: targeted
+        state: permissive
+
+    - name: Modules noyau
+      community.general.modprobe:
+        name: "{{ item }}"
+        state: present
+        persistent: present
+      loop: [overlay, br_netfilter]
+
+    - name: Sysctl Kubernetes
+      ansible.posix.sysctl:
+        name: "{{ item }}"
+        value: "1"
+        sysctl_file: /etc/sysctl.d/k8s.conf
+        sysctl_set: true
+      loop:
+        - net.ipv4.ip_forward
+        - net.bridge.bridge-nf-call-iptables
+        - net.bridge.bridge-nf-call-ip6tables
+
+    - name: Démarrer CRI-O
+      ansible.builtin.systemd_service:
+        name: crio
+        enabled: true
+        state: started
+
+    - name: Activer kubelet
+      ansible.builtin.systemd_service:
+        name: kubelet
+        enabled: true
+        state: started
+
+    - name: Désactiver le swap
+      ansible.builtin.command: swapoff -a
+      when: ansible_swaptotal_mb > 0
+
+    - name: Désactiver le swap au démarrage (fstab)
+      ansible.builtin.replace:
+        path: /etc/fstab
+        regexp: '^([^#].*\sswap\s.*)$'
+        replace: '# \1'
+
+    - name: Configuration du stockage des conteneurs
+      ansible.builtin.copy:
+        dest: /etc/containers/storage.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [storage]
+          driver = "overlay"
+          runroot = "/run/containers/storage"
+          graphroot = "/var/lib/containers/storage"
+      notify: Redémarrer CRI-O
+
+
+  handlers:
+    - name: Redémarrer CRI-O
+      ansible.builtin.systemd_service:
+        name: crio
+        state: restarted

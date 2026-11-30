@@ -1,0 +1,33 @@
+# Accès à l'API par la VIP du cluster
+k8sServiceHost: 192.168.50.10
+k8sServicePort: 6443
+
+# Utiliser les plages de pods attribuées par Kubernetes (172.20.0.0/16)
+ipam:
+  mode: kubernetes
+
+# Encapsulation VXLAN
+routingMode: tunnel
+tunnelProtocol: vxlan
+
+# Cilium remplace kube-proxy
+kubeProxyReplacement: true
+
+# Gateway API
+gatewayAPI:
+  enabled: true
+
+# MetalLB gère les IP LoadBalancer, pas Cilium
+l2announcements:
+  enabled: false
+
+# 1 replica sur le cluster 1+1 (2 en HA)
+operator:
+  replicas: 1
+
+# Observabilité réseau
+hubble:
+  relay:
+    enabled: true
+  ui:
+    enabled: true

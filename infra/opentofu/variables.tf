@@ -36,12 +36,12 @@ variable "worker_flavor" {
 
 variable "nodes_cidr" {
   type    = string
-  default = "172.20.1.0/24"
+  default = "192.168.50.0/24"
 }
 
 variable "metallb_cidr" {
   type    = string
-  default = "172.20.1.196/26"
+  default = "192.168.50.224/28"
 }
 
 variable "dns_servers" {
@@ -51,7 +51,7 @@ variable "dns_servers" {
 
 variable "admin_cidr" {
   type    = string
-  default = "10.202.0.0/24"
+  default = "10.202.0.0/16"
 }
 
 variable "ssh_public_key_path" {

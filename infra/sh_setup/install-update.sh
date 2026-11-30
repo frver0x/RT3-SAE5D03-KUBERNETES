@@ -1,5 +1,5 @@
 #!/bin/bash
 dnf install -y epel-release 
 dnf update -y
-dnf instal -y nano neovim nc 
+dnf install -y nano neovim nc 
 

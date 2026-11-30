@@ -1,4 +1,5 @@
-sh/admin-openrc.sh
-sh/Valentin-openrc.sh
+openstack_env/
 infra/ansible/inventory/hosts.ini
+infra/opentofu/ssh-pub-key
 terraform/providers.sh
+infra/cleaner/clouds.yaml

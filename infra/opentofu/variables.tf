@@ -56,7 +56,7 @@ variable "admin_cidr" {
 
 variable "ssh_public_key_path" {
   type    = string
-  default = "./ssh-pub-key/id_ed25519.pub"
+  default = "./ssh-key/id_ed25519.pub"
 }
 
 variable "team_ssh_keys" {
@@ -82,3 +82,15 @@ variable "cp_count" {
   type    = number
   default = 1
 }
+
+# Ansible
+
+variable "ssh_priv_key" {
+  type    = string
+  default = "./ssh-key/id_ed25519"
+}
+
+variable "kube_vip" {
+ type = string
+ default = cidrhost(var.nodes_cidr, 10)
+ }

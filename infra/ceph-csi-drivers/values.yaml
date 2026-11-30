@@ -1,0 +1,25 @@
+# Pilotes CSI : donnent les volumes Ceph aux pods (chart ceph-csi-drivers 1.1.0).
+# Seulement les valeurs différentes de celles du chart.
+
+operatorConfig:
+  namespace: rook-ceph
+  driverSpecDefaults:
+    imageSet:
+      # Liste d'images créée par l'opérateur Rook.
+      name: rook-csi-operator-image-set-configmap
+    # Pods prioritaires : sans eux, aucun volume ne peut être monté.
+    nodePlugin:
+      priorityClassName: system-node-critical
+    controllerPlugin:
+      priorityClassName: system-cluster-critical
+
+# Les noms doivent être les mêmes que dans les StorageClass de rook-ceph-cluster.
+drivers:
+  rbd: # disque pour un seul pod
+    name: rook-ceph.rbd.csi.ceph.com
+  cephfs: # dossier partagé entre plusieurs pods
+    name: rook-ceph.cephfs.csi.ceph.com
+  nfs: # pas utilisé
+    enabled: false
+  nvmeof: # pas utilisé
+    enabled: false

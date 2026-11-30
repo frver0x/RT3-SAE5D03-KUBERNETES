@@ -90,7 +90,6 @@ variable "ssh_priv_key" {
   default = "./ssh-key/id_ed25519"
 }
 
-variable "kube_vip" {
- type = string
- default = cidrhost(var.nodes_cidr, 10)
- }
+locals {
+  kube_vip = cidrhost(var.nodes_cidr, 10)   # 192.168.50.10
+}

@@ -12,7 +12,6 @@
       ansible.builtin.command: cloud-init status --wait
       changed_when: false
 
----
 
 - name: Paquets de base
   hosts: k8s_cluster

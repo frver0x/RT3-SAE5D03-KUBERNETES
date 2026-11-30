@@ -20,14 +20,16 @@ En production, le cahier des charges prévoit le VLAN 20 pour Kubernetes et le t
 
 ## Décision
 
-Option 3, à valider par Alexandre et Romain.
+Option 3. Les adresses et les réglages Rook viennent de Romain (30/11/2026). Il reste l'accord d'Alexandre pour la seconde carte des workers.
 
 * Rook : `network.provider: host`
 * Réseau public : 192.168.50.0/24
 * Réseau de réplication : `ceph-cluster-net`, 192.168.52.0/24, sans passerelle, non relié au routeur
 * Workers : .21, .22 et .23 sur une seconde interface
 
-Elle permet de tester en recette la séparation prévue en production.
+Sur OpenStack, il n'y a pas de VLAN à configurer dans les VM : le réseau Neutron dédié est isolé des autres, ce qui équivaut au VLAN 30 prévu en production.
+
+Au 30/11/2026, ce réseau n'est pas encore créé et les workers n'ont qu'une interface. Il doit l'être avant le premier déploiement de Ceph.
 
 ## Conséquences
 

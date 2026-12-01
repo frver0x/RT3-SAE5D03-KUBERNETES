@@ -1,0 +1,53 @@
+# Cluster Ceph de la recette : 3 workers, 3 copies (chart rook-ceph-cluster v1.21.3).
+# Seulement les valeurs différentes de celles du chart.
+
+toolbox:
+  enabled: true # donne la commande ceph pour les contrôles
+
+cephClusterSpec:
+  # ADR-0028. À ne plus changer après le premier déploiement.
+  network:
+    provider: host
+    addressRanges:
+      public: # applications
+        - 192.168.50.0/24
+      cluster: # réplication, ceph-cluster-net
+        - 192.168.52.0/24
+
+  storage:
+    useAllDevices: false
+    # À vérifier avec "lsblk -f" : Rook ne doit prendre que le disque Ceph.
+    deviceFilter: "^vdb$"
+
+# Disques et dossiers partagés : déjà 3 copies dans le chart, rien à changer.
+# S3 : Helm remplace toute la liste, on remet donc les valeurs utiles.
+cephObjectStores:
+  - name: ceph-objectstore
+    spec:
+      metadataPool:
+        failureDomain: host
+        replicated:
+          size: 3
+      dataPool:
+        failureDomain: host
+        replicated:
+          size: 3 # erasure coding 2+1 par défaut, CDC 7.8 et 8.5 : 3 copies
+        parameters:
+          bulk: "true"
+      preservePoolsOnDelete: true
+      gateway:
+        hostNetwork: false # sinon le S3 ouvre le port 80 sur un worker
+        port: 80
+        resources:
+          limits:
+            memory: 2Gi
+          requests:
+            cpu: 1000m
+            memory: 1Gi
+        instances: 1
+        priorityClassName: system-cluster-critical
+    storageClass:
+      enabled: true
+      name: ceph-bucket
+      reclaimPolicy: Delete
+      volumeBindingMode: Immediate

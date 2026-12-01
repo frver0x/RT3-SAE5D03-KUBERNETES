@@ -3,3 +3,13 @@ infra/ansible/inventory/hosts.ini
 infra/opentofu/ssh-pub-key
 terraform/providers.sh
 infra/cleaner/clouds.yaml
+infra/opentofu/ssh-key/*
+!infra/opentofu/ssh-key/*.pub
+!infra/opentofu/ssh-key/generate-key.sh
+id_ed25519
+id_rsa
+id_ecdsa
+*.pem
+*.key
+*.tfstate
+*.tfstate.backup

@@ -1,0 +1,20 @@
+# Cluster Ceph de la recette : 3 workers, 3 copies (chart rook-ceph-cluster v1.21.3).
+# Seulement les valeurs différentes de celles du chart.
+
+toolbox:
+  enabled: true # donne la commande ceph pour les contrôles
+
+cephClusterSpec:
+  # ADR-0028. À ne plus changer après le premier déploiement.
+  network:
+    provider: host
+    addressRanges:
+      public: # applications
+        - 192.168.50.0/24
+      cluster: # réplication, ceph-cluster-net
+        - 192.168.52.0/24
+
+  storage:
+    useAllDevices: false
+    # À vérifier avec "lsblk -f" : Rook ne doit prendre que le disque Ceph.
+    deviceFilter: "^vdb$"

@@ -18,3 +18,38 @@ cephClusterSpec:
     useAllDevices: false
     # À vérifier avec "lsblk -f" : Rook ne doit prendre que le disque Ceph.
     deviceFilter: "^vdb$"
+
+# Disques et dossiers partagés : déjà 3 copies dans le chart, rien à changer.
+# S3 : Helm remplace toute la liste, il faut donc la garder complète.
+cephObjectStores:
+  - name: ceph-objectstore
+    spec:
+      metadataPool:
+        failureDomain: host
+        replicated:
+          size: 3
+      dataPool:
+        failureDomain: host
+        replicated:
+          size: 3 # erasure coding 2+1 par défaut, CDC 8.5 : 3 copies
+        parameters:
+          bulk: "true"
+      preservePoolsOnDelete: true
+      gateway:
+        hostNetwork: false # sinon le S3 prend le port 80 des workers
+        port: 80
+        resources:
+          limits:
+            memory: 2Gi
+          requests:
+            cpu: 1000m
+            memory: 1Gi
+        instances: 1
+        priorityClassName: system-cluster-critical
+    storageClass:
+      enabled: true
+      name: ceph-bucket
+      reclaimPolicy: Delete
+      volumeBindingMode: Immediate
+      parameters:
+        region: us-east-1

@@ -20,7 +20,7 @@ cephClusterSpec:
     deviceFilter: "^vdb$"
 
 # Disques et dossiers partagés : déjà 3 copies dans le chart, rien à changer.
-# S3 : Helm remplace toute la liste, il faut donc la garder complète.
+# S3 : Helm remplace toute la liste, on remet donc les valeurs utiles.
 cephObjectStores:
   - name: ceph-objectstore
     spec:
@@ -31,12 +31,12 @@ cephObjectStores:
       dataPool:
         failureDomain: host
         replicated:
-          size: 3 # erasure coding 2+1 par défaut, CDC 8.5 : 3 copies
+          size: 3 # erasure coding 2+1 par défaut, CDC 7.8 et 8.5 : 3 copies
         parameters:
           bulk: "true"
       preservePoolsOnDelete: true
       gateway:
-        hostNetwork: false # sinon le S3 prend le port 80 des workers
+        hostNetwork: false # sinon le S3 ouvre le port 80 sur un worker
         port: 80
         resources:
           limits:
@@ -51,5 +51,3 @@ cephObjectStores:
       name: ceph-bucket
       reclaimPolicy: Delete
       volumeBindingMode: Immediate
-      parameters:
-        region: us-east-1

@@ -1,0 +1,4 @@
+# MetalLB 0.16.2 – values du projet
+# Mode L2 uniquement (annonces ARP) : le backend BGP frr-k8s est désactivé
+frrk8s:
+  enabled: false

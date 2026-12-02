@@ -6,7 +6,7 @@ locals {
   }
 
   control_planes = {
-    for i in range(var.cp_count) : "${var.prefix}-cp-${i + 1}" => merge(local.ansible_common_vars, {
+    for i in range(var.controlplane_count) : "${var.prefix}-cp-${i + 1}" => merge(local.ansible_common_vars, {
       ansible_host = openstack_networking_floatingip_v2.cp[i].address
       private_ip   = openstack_networking_port_v2.cp[i].all_fixed_ips[0]
     })
@@ -33,9 +33,6 @@ locals {
     metallb_test_ip    = var.vip-argocd # 
   }
 }
-
-# Inventaire dynamique (cloud.terraform.terraform_provider), pour lancer
-# ansible à la main après un apply.
 
 resource "ansible_group" "k8s_cluster" {
   name      = "k8s_cluster"

@@ -26,7 +26,7 @@ resource "openstack_networking_port_v2" "vip" {
 }
 
 resource "openstack_networking_port_v2" "cp" {
-  count              = var.cp_count
+  count              = var.controlplane_count
   name               = "${var.prefix}-cp-${count.index + 1}"
   network_id         = openstack_networking_network_v2.nodes.id
   security_group_ids = [openstack_networking_secgroup_v2.k8s.id]

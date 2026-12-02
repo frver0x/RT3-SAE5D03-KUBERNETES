@@ -7,7 +7,6 @@
   vars:
     metallb_version: 0.16.2
     metallb_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
-    metallb_test: false
     metallb_dir: /etc/kubernetes/metallb
   tasks:
     - name: Dossier des fichiers MetalLB
@@ -21,7 +20,7 @@
         src: "templates/metallb-{{ item }}.yaml.j2"
         dest: "{{ metallb_dir }}/{{ item }}.yaml"
         mode: "0600"
-      loop: [values, pool, test-lb]
+      loop: [values, pool]
 
     - name: Ajouter le dépôt Helm MetalLB
       ansible.builtin.command: helm repo add metallb https://metallb.github.io/metallb --force-update
@@ -49,7 +48,3 @@
       delay: 10
       until: pool_apply.rc == 0
 
-    - name: Service de test (optionnel)
-      ansible.builtin.command: kubectl apply -f {{ metallb_dir }}/test-lb.yaml
-      when: metallb_test | bool
-      changed_when: true

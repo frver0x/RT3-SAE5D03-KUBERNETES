@@ -20,8 +20,13 @@ locals {
   }
 
   k8s_cluster_vars = {
-    vip        = local.vip_ip
-    vip_public = openstack_networking_floatingip_v2.vip.address
+    vip                    = local.vip_ip
+    vip_public             = openstack_networking_floatingip_v2.vip.address
+    k8s_version            = var.k8s_version
+    crio_version           = var.crio_version
+    pod_cidr               = var.pod_cidr
+    service_cidr           = var.service_cidr
+    kube_proxy_replacement = var.kube_proxy_replacement
   }
 }
 
@@ -76,8 +81,10 @@ resource "local_file" "ansible_inventory" {
 resource "terraform_data" "ansible" {
   triggers_replace = [
     local_file.ansible_inventory.content,
-    filesha256("${path.module}/../ansible/site.yaml"),
+    sha256(join("", [for f in sort(fileset("${path.module}/../ansible", "*.yaml")) :
+    filesha256("${path.module}/../ansible/${f}") if f != "inventory.tofu.yaml"])),
   ]
+
   depends_on = [openstack_compute_volume_attach_v2.ceph, openstack_networking_floatingip_v2.vip]
 
   provisioner "local-exec" {

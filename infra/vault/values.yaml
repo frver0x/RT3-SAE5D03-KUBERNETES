@@ -1,17 +1,17 @@
-# Vault HA with Raft storage (chart hashicorp/vault 0.35.0, Vault 2.2.2). Only non-default values.
-# The chart defaults already give: one pod per node (anti-affinity) and a PDB with maxUnavailable 1.
+# Vault en HA avec stockage Raft (chart hashicorp/vault 0.35.0, Vault 2.2.2), valeurs modifiées seulement.
+# Le chart donne déjà un pod par noeud (anti-affinité) et un PDB avec maxUnavailable à 1.
 
 global:
   tlsDisable: false
 
 injector:
-  enabled: false # secrets go through External Secrets Operator (ADR-0006)
+  enabled: false # les secrets passent par External Secrets Operator (ADR-0006)
 
 server:
   dataStorage:
     storageClass: ceph-block
 
-  # Secret "vault-tls" is created by certificate.yaml.
+  # Le Secret "vault-tls" est créé par certificate.yaml.
   volumes:
     - name: tls
       secret:

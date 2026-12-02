@@ -1,4 +1,4 @@
-# TLS certificate of Vault, signed by the internal CA (cert-manager).
+# Certificat TLS de Vault, signé par l'autorité interne (cert-manager).
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -8,7 +8,7 @@ spec:
   secretName: vault-tls
   issuerRef:
     kind: ClusterIssuer
-    name: CHANGE-ME # TODO: name of the internal CA ClusterIssuer
+    name: CHANGE-ME # à renseigner : nom du ClusterIssuer de l'autorité interne
   dnsNames:
     - vault
     - vault.vault.svc
@@ -17,4 +17,4 @@ spec:
     - vault-active.vault.svc.cluster.local
     - "*.vault-internal"
   ipAddresses:
-    - 127.0.0.1 # the vault CLI inside the pods uses https://127.0.0.1:8200
+    - 127.0.0.1 # dans les pods, la commande vault utilise https://127.0.0.1:8200

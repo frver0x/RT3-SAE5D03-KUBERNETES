@@ -30,7 +30,7 @@ variable "controlplane_flavor" {
 
 variable "worker_flavor" {
   type    = string
-  default = "m1.medium"
+  default = "k8s.worker"
 }
 
 

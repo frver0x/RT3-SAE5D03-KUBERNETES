@@ -1,0 +1,55 @@
+---
+- name: Installation de MetalLB
+  hosts: kube_controlplane[0]
+  become: true
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  vars:
+    metallb_version: 0.16.2
+    metallb_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+    metallb_test: false
+    metallb_dir: /etc/kubernetes/metallb
+  tasks:
+    - name: Dossier des fichiers MetalLB
+      ansible.builtin.file:
+        path: "{{ metallb_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Déposer les fichiers MetalLB
+      ansible.builtin.template:
+        src: "templates/metallb-{{ item }}.yaml.j2"
+        dest: "{{ metallb_dir }}/{{ item }}.yaml"
+        mode: "0600"
+      loop: [values, pool, test-lb]
+
+    - name: Ajouter le dépôt Helm MetalLB
+      ansible.builtin.command: helm repo add metallb https://metallb.github.io/metallb --force-update
+      changed_when: false
+
+    - name: Installer / mettre à jour MetalLB {{ metallb_version }}
+      ansible.builtin.command: >
+        helm upgrade --install metallb metallb/metallb
+        --version {{ metallb_version }}
+        --namespace metallb-system --create-namespace
+        -f {{ metallb_dir }}/values.yaml
+        --wait --timeout 5m
+
+    # Le webhook de MetalLB doit répondre avant de créer les pools
+    - name: Attendre le contrôleur MetalLB
+      ansible.builtin.command: >
+        kubectl rollout status deployment/metallb-controller -n metallb-system --timeout=180s
+      changed_when: false
+
+    - name: Appliquer les pools et l'annonce L2
+      ansible.builtin.command: kubectl apply -f {{ metallb_dir }}/pool.yaml
+      register: pool_apply
+      changed_when: "'unchanged' not in pool_apply.stdout"
+      retries: 5
+      delay: 10
+      until: pool_apply.rc == 0
+
+    - name: Service de test (optionnel)
+      ansible.builtin.command: kubectl apply -f {{ metallb_dir }}/test-lb.yaml
+      when: metallb_test | bool
+      changed_when: true

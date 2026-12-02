@@ -1,0 +1,37 @@
+---
+- name: Installation d'ArgoCD
+  hosts: kube_controlplane[0]
+  become: true
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  vars:
+    argocd_chart_version: 10.20.0              # ArgoCD v3.6.3
+    argocd_values_path: /etc/kubernetes/argocd-values.yaml
+  tasks:
+    - name: Déposer les values ArgoCD
+      ansible.builtin.template:
+        src: templates/argocd-values.yaml.j2
+        dest: "{{ argocd_values_path }}"
+        mode: "0600"
+
+    - name: Ajouter le dépôt Helm Argo
+      ansible.builtin.command: helm repo add argo https://argoproj.github.io/argo-helm --force-update
+      changed_when: false
+
+    - name: Installer / mettre à jour ArgoCD (chart {{ argocd_chart_version }})
+      ansible.builtin.command: >
+        helm upgrade --install argocd argo/argo-cd
+        --version {{ argocd_chart_version }}
+        --namespace argocd --create-namespace
+        -f {{ argocd_values_path }}
+        --wait --timeout 10m
+
+    - name: Vérifier que MetalLB a attribué {{ metallb_gateway_ip }} à ArgoCD
+      ansible.builtin.command: >
+        kubectl get svc argocd-server -n argocd
+        -o jsonpath={.status.loadBalancer.ingress[0].ip}
+      register: argocd_ip
+      changed_when: false
+      retries: 12
+      delay: 5
+      until: argocd_ip.stdout == metallb_gateway_ip

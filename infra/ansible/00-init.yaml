@@ -1,0 +1,85 @@
+---
+- name: Attendre que les VMs soient crées et prêtes
+  hosts: k8s_cluster
+  gather_facts: false  # Ne pas récupérer les informations de base sur les hôtes
+  tasks:
+    - name: Attendre que les machines répondent via SSH
+      ansible.builtin.wait_for_connection:
+        delay: 10
+        timeout: 300
+    - name: Attendre la fin de cloud-init
+      ansible.builtin.command: cloud-init status --wait
+      register: ci
+      changed_when: false
+      failed_when: ci.rc not in [0, 2]
+
+- name: Préparation des mâchines hôtes pour recevoir Kubernetes
+  hosts: k8s_cluster
+  become: true
+  tasks:
+    - name: Installation des dépôts Kubernetes
+      ansible.builtin.yum_repository:
+        name: kubernetes
+        description: Kubernetes
+        baseurl: "https://pkgs.k8s.io/core:/stable:/{{ k8s_version }}/rpm/"
+        gpgcheck: true
+        gpgkey: "https://pkgs.k8s.io/core:/stable:/{{ k8s_version }}/rpm/repodata/repomd.xml.key"
+        exclude: [kubelet, kubeadm, kubectl, cri-tools, kubernetes-cni] # Garde fou pour éviter la maj automatique de ces paquets
+    - name: Installation des dépôts CRI-O
+      ansible.builtin.yum_repository:
+        name: cri-o
+        description: cri-o
+        baseurl: "https://download.opensuse.org/repositories/isv:/cri-o:/stable:/{{ crio_version }}/rpm/"
+        gpgcheck: true
+        gpgkey: "https://download.opensuse.org/repositories/isv:/cri-o:/stable:/{{ crio_version }}/rpm/repodata/repomd.xml.key"
+    - name: Installer les paquets de base
+      ansible.builtin.package:
+        name:
+          - epel-release
+        state: present
+    - name: Mettre à jour tous les paquets
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+        update_cache: true
+      register: dnf_update
+    - name: Installation des différents paquets pour kubernetes
+      ansible.builtin.dnf:
+        disable_excludes: kubernetes
+        name:
+          - cri-o
+          - kubectl
+          - kubeadm
+          - kubelet
+          - neovim
+          - nano
+          - container-selinux
+          - helm
+          - nmap-ncat
+        state: present
+    - name: Installer les modules noyau complets
+      ansible.builtin.dnf:
+        name: kernel-modules-extra
+        state: latest
+      register: kmods
+    - name: Nettoyer les paquets orphelins
+      ansible.builtin.dnf:
+        autoremove: true
+    - name: Redémarrer si nécessaire
+      ansible.builtin.reboot:
+      when: dnf_update.changed or kmods.changed
+      
+    - name: Empêcher cloud-init de remettre le nom d'OpenStack au redémarrage
+      ansible.builtin.copy:
+        dest: /etc/cloud/cloud.cfg.d/99-garder-le-nom.cfg
+        content: |
+          preserve_hostname: true
+
+    - name: Donner à la machine son nom d'inventaire (sans .novalocal)
+      ansible.builtin.hostname:
+        name: "{{ inventory_hostname }}"
+
+    - name: Permettre à la machine de résoudre son propre nom (/etc/hosts)
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "{{ private_ip }} {{ inventory_hostname }}"

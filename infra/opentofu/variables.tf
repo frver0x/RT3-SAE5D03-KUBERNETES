@@ -96,5 +96,34 @@ variable "ssh_priv_key" {
 }
 
 locals {
-  kube_vip = cidrhost(var.nodes_cidr, 10)   # 192.168.50.10
+  kube_vip = cidrhost(var.nodes_cidr, 10) # 192.168.50.10
+}
+
+# Ansible - Kubernetes
+
+# Kubernetes
+
+variable "k8s_version" {
+  type    = string
+  default = "v1.37"
+}
+
+variable "crio_version" {
+  type    = string
+  default = "v1.37"
+}
+
+variable "pod_cidr" {
+  type    = string
+  default = "172.20.0.0/16"
+}
+
+variable "service_cidr" {
+  type    = string
+  default = "172.21.0.0/16"
+}
+
+variable "kube_proxy_replacement" {
+  type    = bool
+  default = true # Cilium remplace kube-proxy
 }

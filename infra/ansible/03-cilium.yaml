@@ -1,0 +1,50 @@
+---
+- name: Installation de Cilium
+  hosts: kube_controlplane[0]
+  become: true
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  vars:
+    gateway_api_version: v1.6.3
+    gateway_api_crds:
+      - gatewayclasses
+      - gateways
+      - httproutes
+      - referencegrants
+      - grpcroutes
+      - backendtlspolicies
+      - tlsroutes
+    cilium_version: 1.20.5
+    cilium_operator_replicas: 1
+    cilium_values_path: /etc/kubernetes/cilium-values.yaml
+  tasks:
+    # Les CRD Gateway API doivent exister avant Cilium (gatewayAPI.enabled)
+    - name: CRD Gateway API {{ gateway_api_version }}
+      ansible.builtin.command: >
+        kubectl apply -f
+        https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/{{ gateway_api_version }}/config/crd/standard/gateway.networking.k8s.io_{{ item }}.yaml
+      loop: "{{ gateway_api_crds }}"
+      register: crd_apply
+      changed_when: "'unchanged' not in crd_apply.stdout"
+
+    - name: Déposer les values Cilium
+      ansible.builtin.template:
+        src: templates/cilium-values.yaml.j2
+        dest: "{{ cilium_values_path }}"
+        mode: "0600"
+
+    - name: Ajouter le dépôt Helm Cilium
+      ansible.builtin.command: helm repo add cilium https://helm.cilium.io --force-update
+      changed_when: false
+
+    - name: Installer / mettre à jour Cilium {{ cilium_version }}
+      ansible.builtin.command: >
+        helm upgrade --install cilium cilium/cilium
+        --version {{ cilium_version }}
+        --namespace kube-system
+        -f {{ cilium_values_path }}
+        --wait --timeout 10m
+
+    - name: Attendre que tous les noeuds soient Ready
+      ansible.builtin.command: kubectl wait --for=condition=Ready nodes --all --timeout=300s
+      changed_when: false

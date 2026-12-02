@@ -1,0 +1,67 @@
+---
+- name: Initialiser le premier control plane
+  hosts: kube_controlplane[0]
+  become: true
+  tasks:
+    - name: Déposer la configuration kubeadm
+      ansible.builtin.template:
+        src: templates/kubeadm-config.yaml.j2
+        dest: /etc/kubernetes/kubeadm-config.yaml
+        mode: "0600"
+
+    - name: kubeadm init
+      ansible.builtin.command: >
+        kubeadm init --config /etc/kubernetes/kubeadm-config.yaml --upload-certs
+      args:
+        creates: /etc/kubernetes/admin.conf
+
+    - name: Copier le kubeconfig pour cloud-user
+      ansible.builtin.copy:
+        src: /etc/kubernetes/admin.conf
+        dest: "/home/{{ ansible_user }}/.kube/config"
+        remote_src: true
+        owner: "{{ ansible_user }}"
+        mode: "0600"
+
+    - name: Générer la commande de join
+      ansible.builtin.command: kubeadm token create --print-join-command
+      register: join_cmd
+      changed_when: false
+
+    - name: Re-uploader les certificats (ils expirent après 2 h)
+      ansible.builtin.command: kubeadm init phase upload-certs --upload-certs
+      register: certs
+      changed_when: false
+
+    - name: Mémoriser les infos de join
+      ansible.builtin.set_fact:
+        k8s_join: "{{ join_cmd.stdout }}"
+        k8s_cert_key: "{{ certs.stdout_lines[-1] }}"
+
+- name: Joindre les autres control planes
+  hosts: kube_controlplane[1:]
+  become: true
+  serial: 1   # un par un, pour que le quorum etcd reste stable
+  vars:
+    first_cp: "{{ hostvars[groups['kube_controlplane'][0]] }}"
+  tasks:
+    - name: kubeadm join (control plane)
+      ansible.builtin.command: >
+        {{ first_cp.k8s_join }}
+        --control-plane
+        --certificate-key {{ first_cp.k8s_cert_key }}
+        --apiserver-advertise-address {{ private_ip }}
+        --cri-socket unix:///var/run/crio/crio.sock
+      args:
+        creates: /etc/kubernetes/adm
+
+- name: Joindre les workers
+  hosts: kube_worker
+  become: true
+  tasks:
+    - name: kubeadm join (worker)
+      ansible.builtin.command: >
+        {{ hostvars[groups['kube_controlplane'][0]].k8s_join }}
+        --cri-socket unix:///var/run/crio/crio.sock
+      args:
+        creates: /etc/kubernetes/kubelet.conf

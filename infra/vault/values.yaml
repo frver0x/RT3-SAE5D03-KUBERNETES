@@ -1,0 +1,60 @@
+# Vault HA with Raft storage (chart hashicorp/vault 0.35.0, Vault 2.2.2). Only non-default values.
+# The chart defaults already give: one pod per node (anti-affinity) and a PDB with maxUnavailable 1.
+
+global:
+  tlsDisable: false
+
+injector:
+  enabled: false # secrets go through External Secrets Operator (ADR-0006)
+
+server:
+  dataStorage:
+    storageClass: ceph-block
+
+  # Secret "vault-tls" is created by certificate.yaml.
+  volumes:
+    - name: tls
+      secret:
+        secretName: vault-tls
+  volumeMounts:
+    - name: tls
+      mountPath: /vault/tls
+      readOnly: true
+
+  extraEnvironmentVars:
+    VAULT_CACERT: /vault/tls/ca.crt
+
+  ha:
+    enabled: true
+    replicas: 3
+    raft:
+      enabled: true
+      setNodeId: true
+      config: |
+        ui = true
+        disable_mlock = true
+
+        listener "tcp" {
+          address = "[::]:8200"
+          cluster_address = "[::]:8201"
+          tls_cert_file = "/vault/tls/tls.crt"
+          tls_key_file = "/vault/tls/tls.key"
+        }
+
+        storage "raft" {
+          path = "/vault/data"
+          retry_join {
+            leader_api_addr = "https://vault-0.vault-internal:8200"
+            leader_ca_cert_file = "/vault/tls/ca.crt"
+          }
+          retry_join {
+            leader_api_addr = "https://vault-1.vault-internal:8200"
+            leader_ca_cert_file = "/vault/tls/ca.crt"
+          }
+          retry_join {
+            leader_api_addr = "https://vault-2.vault-internal:8200"
+            leader_ca_cert_file = "/vault/tls/ca.crt"
+          }
+        }
+
+        service_registration "kubernetes" {}

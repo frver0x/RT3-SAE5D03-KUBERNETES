@@ -30,7 +30,7 @@ variable "controlplane_flavor" {
 
 variable "worker_flavor" {
   type    = string
-  default = "m1.large"
+  default = "m1.medium"
 }
 
 
@@ -43,6 +43,13 @@ variable "metallb_cidr" {
   type    = string
   default = "192.168.50.224/28"
 }
+
+################################
+# Infos MetalLB CIDR           #
+# HostMin:	192.168.50.225 #
+# HostMax:	192.168.50.238 # 
+# Hosts/Net:	14             # 
+################################
 
 variable "ceph_cluster_cidr" {
   type    = string
@@ -100,8 +107,6 @@ locals {
 }
 
 # Ansible - Kubernetes
-
-# Kubernetes
 
 variable "k8s_version" {
   type    = string

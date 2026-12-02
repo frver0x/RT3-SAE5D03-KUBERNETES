@@ -14,10 +14,10 @@ Migration des Ressources Kubernetes de AWS EKS vers une Solution Hébergée
 ├── infra
 │   ├── ansible
 │   ├── argocd
+│   ├── ceph
 │   ├── cilium
 │   ├── cleaner
 │   ├── opentofu
-│   ├── rook-ceph
 │   └── sh_setup
 ├── openstack_env
 └── README.md

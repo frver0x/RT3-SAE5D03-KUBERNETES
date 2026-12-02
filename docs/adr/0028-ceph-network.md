@@ -37,7 +37,7 @@ Le réseau et la seconde carte des workers sont créés par OpenTofu (PR #68). A
 * Le groupe de sécurité laisse passer tout le trafic IPv4 entre les VM du cluster, sur les deux réseaux.
 * Les démons Ceph écoutent directement sur les workers : les NetworkPolicies classiques ne les protègent pas.
 * La recette ne teste pas les trames de 9000 octets prévues en production. Le MTU attendu est de 1442.
-* `infra/rook-ceph-cluster/values.yaml` suit cette décision (PR #69).
+* `infra/ceph/rook-ceph-cluster/values.yaml` suit cette décision (PR #69).
 
 ## À vérifier avant le déploiement
 

@@ -1,0 +1,269 @@
+---
+# Inventaire attendu : groupes [control_plane] (cp1 en premier) et [workers],
+# réunis dans [k8s_cluster:children]
+
+- name: Attendre que les VMs soient prêtes
+  hosts: k8s_cluster
+  gather_facts: false
+  tasks:
+    - name: Attendre SSH
+      ansible.builtin.wait_for_connection:
+        delay: 10
+        timeout: 300
+
+    - name: Attendre la fin de cloud-init
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+
+
+- name: Paquets de base
+  hosts: k8s_cluster
+  become: true
+  vars:
+    k8s_version: v1.37
+    crio_version: v1.37
+  tasks:
+
+    - name: Mettre à jour tous les paquets
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+        update_cache: true
+      register: dnf_update
+
+    - name: Nettoyer les paquets orphelins
+      ansible.builtin.dnf:
+        autoremove: true
+
+    - name: Installer les modules noyau complets
+      ansible.builtin.dnf:
+        name: kernel-modules-extra
+        state: latest
+      register: kmods
+
+    - name: Redémarrer si nécessaire
+      ansible.builtin.reboot:
+      when: dnf_update.changed
+
+    - name: Installer les paquets de base
+      ansible.builtin.package:
+        name:
+          - epel-release
+        state: present
+
+    - name: Installation des dépôts Kubernetes
+      ansible.builtin.yum_repository:
+        name: kubernetes
+        description: Kubernetes
+        baseurl: "https://pkgs.k8s.io/core:/stable:/{{ k8s_version }}/rpm/"
+        gpgcheck: true
+        gpgkey: "https://pkgs.k8s.io/core:/stable:/{{ k8s_version }}/rpm/repodata/repomd.xml.key"
+        exclude: [kubelet, kubeadm, kubectl, cri-tools, kubernetes-cni]
+
+    - name: Installation des dépôts CRI-O
+      ansible.builtin.yum_repository:
+        name: cri-o
+        description: cri-o
+        baseurl: "https://download.opensuse.org/repositories/isv:/cri-o:/stable:/{{ crio_version }}/rpm/"
+        gpgcheck: true
+        gpgkey: "https://download.opensuse.org/repositories/isv:/cri-o:/stable:/{{ crio_version }}/rpm/repodata/repomd.xml.key"
+
+    - name: Installation des différents paquets pour kubernetes
+      ansible.builtin.dnf:
+        disable_excludes: kubernetes
+        name:
+          - cri-o
+          - kubectl
+          - kubeadm
+          - kubelet
+          - neovim
+          - nano
+          - container-selinux
+          - helm
+          - nmap-ncat
+          - podman            # génère le manifeste kube-vip
+          - cri-tools         # crictl, pour inspecter CRI-O
+        state: present
+        install_weak_deps: false
+
+    - name: SELinux en permissive
+      ansible.posix.selinux:
+        policy: targeted
+        state: permissive
+
+    - name: Modules noyau
+      community.general.modprobe:
+        name: "{{ item }}"
+        state: present
+        persistent: present
+      loop: [overlay, br_netfilter]
+
+    - name: Sysctl Kubernetes
+      ansible.posix.sysctl:
+        name: "{{ item }}"
+        value: "1"
+        sysctl_file: /etc/sysctl.d/k8s.conf
+        sysctl_set: true
+      loop:
+        - net.ipv4.ip_forward
+        - net.bridge.bridge-nf-call-iptables
+        - net.bridge.bridge-nf-call-ip6tables
+
+    # CILIUM : rp_filter désactivé sur les interfaces des pods
+    - name: Sysctl rp_filter pour Cilium
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/99-zzz-override_cilium.conf
+        mode: "0644"
+        content: |
+          -net.ipv4.conf.lxc*.rp_filter = 0
+          -net.ipv4.conf.cilium_*.rp_filter = 0
+          net.ipv4.conf.all.rp_filter = 0
+      notify: Recharger sysctl
+
+    # CILIUM : firewalld bloquerait le VXLAN (s'il est présent)
+    - name: Désactiver firewalld
+      ansible.builtin.systemd_service:
+        name: firewalld
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: Démarrer CRI-O
+      ansible.builtin.systemd_service:
+        name: crio
+        enabled: true
+        state: started
+
+    - name: Activer kubelet
+      ansible.builtin.systemd_service:
+        name: kubelet
+        enabled: true
+        state: started
+
+    - name: Désactiver le swap
+      ansible.builtin.command: swapoff -a
+      when: ansible_swaptotal_mb > 0
+
+    - name: Désactiver le swap au démarrage (fstab)
+      ansible.builtin.replace:
+        path: /etc/fstab
+        regexp: '^([^#].*\sswap\s.*)$'
+        replace: '# \1'
+
+    - name: Configuration du stockage des conteneurs
+      ansible.builtin.copy:
+        dest: /etc/containers/storage.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [storage]
+          driver = "overlay"
+          runroot = "/run/containers/storage"
+          graphroot = "/var/lib/containers/storage"
+      notify: Redémarrer CRI-O
+
+  handlers:
+    - name: Redémarrer CRI-O
+      ansible.builtin.systemd_service:
+        name: crio
+        state: restarted
+
+    - name: Recharger sysctl
+      ansible.builtin.command: sysctl --system
+
+
+# AJOUT : init du cluster (VIP, plages réseau, sans kube-proxy)
+- name: Init du cluster
+  hosts: control_plane[0]
+  become: true
+  tasks:
+    - name: kubeadm init avec kube-vip
+      ansible.builtin.shell: |
+        set -e
+        cat > /etc/kubernetes/kubeadm-config.yaml <<EOF
+        apiVersion: kubeadm.k8s.io/v1beta4
+        kind: ClusterConfiguration
+        kubernetesVersion: v1.37.3
+        controlPlaneEndpoint: "192.168.50.10:6443"
+        networking:
+          podSubnet: "172.20.0.0/16"
+          serviceSubnet: "172.21.0.0/16"
+        apiServer:
+          certSANs: ["192.168.50.10"]
+        EOF
+        mkdir -p /etc/kubernetes/manifests
+        podman run --rm --network host ghcr.io/kube-vip/kube-vip:v1.3.2 manifest pod \
+          --interface ens3 --address 192.168.50.10 --controlplane --arp --leaderElection \
+          | sed 's#path: /etc/kubernetes/admin.conf#path: /etc/kubernetes/super-admin.conf#' \
+          > /etc/kubernetes/manifests/kube-vip.yaml
+        kubeadm init --config /etc/kubernetes/kubeadm-config.yaml --upload-certs --skip-phases=addon/kube-proxy
+        sed -i 's#super-admin.conf#admin.conf#' /etc/kubernetes/manifests/kube-vip.yaml
+      args:
+        creates: /etc/kubernetes/admin.conf
+
+    - name: Kubeconfig pour cloud-user
+      ansible.builtin.shell: |
+        mkdir -p /home/cloud-user/.kube
+        cp -f /etc/kubernetes/admin.conf /home/cloud-user/.kube/config
+        chown -R cloud-user: /home/cloud-user/.kube
+      changed_when: false
+
+    - name: Commande de join pour les workers
+      ansible.builtin.command: kubeadm token create --print-join-command
+      register: join_cmd
+      changed_when: false
+
+
+# AJOUT : join des workers
+- name: Join des workers
+  hosts: workers
+  become: true
+  tasks:
+    - name: kubeadm join
+      ansible.builtin.command: "{{ hostvars[groups['control_plane'][0]].join_cmd.stdout }}"
+      args:
+        creates: /etc/kubernetes/kubelet.conf
+
+
+# AJOUT : installation de Cilium
+- name: Installation de Cilium
+  hosts: control_plane[0]
+  become: true
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  tasks:
+    - name: CRD Gateway API v1.6.3 puis Cilium 1.20.5
+      ansible.builtin.shell: |
+        set -e
+        BASE=https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.6.3/config/crd/standard
+        for crd in gatewayclasses gateways httproutes referencegrants grpcroutes backendtlspolicies tlsroutes; do
+          kubectl apply -f ${BASE}/gateway.networking.k8s.io_${crd}.yaml
+        done
+        cat > /root/cilium-values.yaml <<EOF
+        k8sServiceHost: 192.168.50.10
+        k8sServicePort: 6443
+        ipam:
+          mode: kubernetes
+        routingMode: tunnel
+        tunnelProtocol: vxlan
+        kubeProxyReplacement: true
+        gatewayAPI:
+          enabled: true
+        l2announcements:
+          enabled: false
+        operator:
+          replicas: 1
+        hubble:
+          relay:
+            enabled: true
+          ui:
+            enabled: true
+        EOF
+        helm repo add cilium https://helm.cilium.io --force-update
+        helm upgrade --install cilium cilium/cilium --version 1.20.5 \
+          --namespace kube-system -f /root/cilium-values.yaml
+
+    - name: Attendre que tous les nœuds soient Ready
+      ansible.builtin.command: kubectl wait --for=condition=Ready nodes --all --timeout=300s
+      changed_when: false

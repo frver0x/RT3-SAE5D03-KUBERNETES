@@ -20,7 +20,7 @@ variable "dns_flavor" {
 
 variable "s3_disk_size" {
   type    = number
-  default = 50
+  default = 200
 }
 
 variable "s3_cidr" {

@@ -82,7 +82,7 @@ variable "team_ssh_keys" {
 }
 variable "ceph_disk_size" {
   type    = number
-  default = 10
+  default = 100
 }
 
 variable "cp_flavor" {

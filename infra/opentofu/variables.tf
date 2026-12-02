@@ -39,6 +39,7 @@ variable "nodes_cidr" {
   default = "192.168.50.0/24"
 }
 
+
 variable "metallb_cidr" {
   type    = string
   default = "192.168.50.224/28"
@@ -50,6 +51,11 @@ variable "metallb_cidr" {
 # HostMax:	192.168.50.238 # 
 # Hosts/Net:	14             # 
 ################################
+
+variable "vip-argocd" {
+  type    = string
+  default = "192.168.50.225"
+}
 
 variable "ceph_cluster_cidr" {
   type    = string

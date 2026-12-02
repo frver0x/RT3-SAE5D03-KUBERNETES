@@ -27,6 +27,10 @@ locals {
     pod_cidr               = var.pod_cidr
     service_cidr           = var.service_cidr
     kube_proxy_replacement = var.kube_proxy_replacement
+    metallb_cidr       = var.metallb_cidr
+    metallb_gateway_ip = var.vip-argocd
+    metallb_pool_range = "${cidrhost(var.metallb_cidr, 2)}-${cidrhost(var.metallb_cidr, 15)}" # .226-.239
+    metallb_test_ip    = var.vip-argocd # 
   }
 }
 
@@ -81,7 +85,7 @@ resource "local_file" "ansible_inventory" {
 resource "terraform_data" "ansible" {
   triggers_replace = [
     local_file.ansible_inventory.content,
-    sha256(join("", [for f in sort(fileset("${path.module}/../ansible", "*.yaml")) :
+    sha256(join("", [for f in sort(fileset("${path.module}/../ansible", "{*.yaml,templates/*.j2}")) :
     filesha256("${path.module}/../ansible/${f}") if f != "inventory.tofu.yaml"])),
   ]
 

@@ -68,3 +68,18 @@
     - name: Redémarrer si nécessaire
       ansible.builtin.reboot:
       when: dnf_update.changed or kmods.changed
+      
+    - name: Empêcher cloud-init de remettre le nom d'OpenStack au redémarrage
+      ansible.builtin.copy:
+        dest: /etc/cloud/cloud.cfg.d/99-garder-le-nom.cfg
+        content: |
+          preserve_hostname: true
+
+    - name: Donner à la machine son nom d'inventaire (sans .novalocal)
+      ansible.builtin.hostname:
+        name: "{{ inventory_hostname }}"
+
+    - name: Permettre à la machine de résoudre son propre nom (/etc/hosts)
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "{{ private_ip }} {{ inventory_hostname }}"

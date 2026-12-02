@@ -1,0 +1,81 @@
+---
+- name: Installation et configuration de Kubernetes et les différents modules (CRIO, Cilium, kubelet, kubeadm, kubectl)
+  hosts: k8s_cluster
+  become: true
+  gather_facts: true # Récupérer les informations de base sur les hôtes
+  tasks:
+
+    - name: Désactiver le swap
+      ansible.builtin.command: swapoff -a
+      when: ansible_swaptotal_mb > 0 
+    
+    - name: Désactiver le swap au démarrage (fstab)
+      ansible.builtin.replace:
+        path: /etc/fstab
+        regexp: '^([^#].*\sswap\s.*)$'
+        replace: '# \1'
+
+    - name: Modules noyau # Charge les modules nécessaires pour Kubernetes et les rend persistants
+      community.general.modprobe:
+        name: "{{ item }}"
+        state: present
+        persistent: present
+      loop: [overlay, br_netfilter] 
+
+    - name: Sysctl Kubernetes 
+      ansible.posix.sysctl:
+        name: "{{ item }}"
+        value: "1"
+        sysctl_file: /etc/sysctl.d/k8s.conf
+        sysctl_set: true 
+      loop:
+        - net.ipv4.ip_forward # Nécessaire pour le routage des paquets IPv4
+        - net.bridge.bridge-nf-call-iptables # Pour que les paquets soient traités par iptables
+        - net.bridge.bridge-nf-call-ip6tables # Pour que les paquets soient traités par ip6tables (IPv6)
+
+    - name: Configuration du stockage des conteneurs
+      ansible.builtin.copy:
+        dest: /etc/containers/storage.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [storage]
+          driver = "overlay"
+          runroot = "/run/containers/storage"
+          graphroot = "/var/lib/containers/storage"
+      notify: Redémarrer CRI-O
+
+    - name: Activer SELinux dans CRI-O
+      ansible.builtin.copy:
+        dest: /etc/crio/crio.conf.d/10-selinux.conf
+        content: |
+          [crio.runtime]
+          selinux = true
+      notify: Redémarrer CRI-O
+
+    - name: Activer et démarrer CRI-O
+      ansible.builtin.systemd_service:
+        name: crio
+        enabled: true
+        state: started
+
+    - name: Activer kubelet  
+      ansible.builtin.systemd_service:
+        name: kubelet
+        enabled: true
+        state: started
+
+    - name: Créer le dossier ~/.kube pour l'utilisateur cloud-user
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user }}/.kube"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+
+  handlers:
+    - name: Redémarrer CRI-O
+      ansible.builtin.systemd_service:
+        name: crio
+        state: restarted

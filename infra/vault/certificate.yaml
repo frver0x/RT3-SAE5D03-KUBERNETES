@@ -8,7 +8,7 @@ spec:
   secretName: vault-tls
   issuerRef:
     kind: ClusterIssuer
-    name: CHANGE-ME # à renseigner : nom du ClusterIssuer de l'autorité interne
+    name: koy-ca # même nom à donner au ClusterIssuer dans cert-manager
   dnsNames:
     - vault
     - vault.vault.svc

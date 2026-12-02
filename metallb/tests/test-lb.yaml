@@ -1,0 +1,28 @@
+# Test MetalLB : serveur web exposé en LoadBalancer sur 192.168.50.226
+# Vérification : kubectl get svc -n metallb-test ; sudo arping -c 3 -I ens3 192.168.50.226 (depuis un autre nœud)
+apiVersion: v1
+kind: Namespace
+metadata: {name: metallb-test}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web-test, namespace: metallb-test}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: web-test}}
+  template:
+    metadata: {labels: {app: web-test}}
+    spec:
+      containers:
+        - {name: web, image: "nginx:alpine", ports: [{containerPort: 80}]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-test
+  namespace: metallb-test
+  annotations: {metallb.io/loadBalancerIPs: 192.168.50.226}
+spec:
+  type: LoadBalancer
+  selector: {app: web-test}
+  ports: [{port: 80, targetPort: 80}]

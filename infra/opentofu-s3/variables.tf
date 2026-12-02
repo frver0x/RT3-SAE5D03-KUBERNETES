@@ -13,6 +13,11 @@ variable "s3_flavor" {
   default = "m1.medium"
 }
 
+variable "dns_flavor" {
+  type    = string
+  default = "m1.medium"
+}
+
 variable "s3_disk_size" {
   type    = number
   default = 50

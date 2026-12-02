@@ -1,4 +1,2 @@
-# Paquets Python des tests Ceph : pip install -r infra/ceph/test/requirements.txt
-# Helm est aussi nécessaire, il ne s'installe pas avec pip.
 pytest==9.1.1
 PyYAML==6.0.2

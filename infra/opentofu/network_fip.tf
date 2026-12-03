@@ -5,7 +5,7 @@ resource "openstack_networking_floatingip_v2" "vip" {
 }
 
 resource "openstack_networking_floatingip_v2" "cp" {
-  count      = var.cp_count
+  count      = var.controlplane_count
   pool       = data.openstack_networking_network_v2.external.name
   port_id    = openstack_networking_port_v2.cp[count.index].id
   depends_on = [openstack_networking_router_interface_v2.nodes]

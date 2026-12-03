@@ -18,7 +18,7 @@ resource "openstack_compute_servergroup_v2" "worker" {
 }
 
 resource "openstack_compute_instance_v2" "cp" {
-  count       = var.cp_count
+  count       = var.controlplane_count
   name        = "${var.prefix}-cp-${count.index + 1}"
   image_id    = var.image_id
   flavor_name = var.cp_flavor

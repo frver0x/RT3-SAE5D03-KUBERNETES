@@ -8,5 +8,9 @@ resources:
     # À revoir après le premier déploiement si l'opérateur est trop lent.
     cpu: 100m
 
+# SELinux est actif sur les nœuds : sans ça, il bloque le chown des pods Ceph
+# dans /var/lib/rook (passerelle S3 en Init:Error, avc denied { setattr }).
+hostpathRequiresPrivileged: true
+
 # Ne jamais passer crds.enabled à false après l'installation :
 # le cluster Ceph peut être détruit.

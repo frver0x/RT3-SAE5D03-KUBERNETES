@@ -32,6 +32,19 @@ cephClusterSpec:
       requests:
         cpu: 200m
 
+  # Clés du CSI en aes : passer en aes256k demande un noyau 7.0, les nœuds sont en 6.12.
+  # On masque ces avertissements, sinon Ceph ne passe jamais en HEALTH_OK.
+  healthCheck:
+    muteHealthWarning:
+      AUTH_INSECURE_CLIENT_KEY_TYPE:
+        policy: mute
+      AUTH_INSECURE_KEYS_ALLOWED:
+        policy: mute
+      AUTH_INSECURE_KEYS_CREATABLE:
+        policy: mute
+      AUTH_INSECURE_ROTATING_SERVICE_KEY_TYPE:
+        policy: mute
+
 # Disques et dossiers partagés : déjà 3 copies dans le chart, rien à changer.
 # S3 : Helm remplace toute la liste, on remet donc les valeurs utiles.
 cephObjectStores:
@@ -46,7 +59,7 @@ cephObjectStores:
         replicated:
           size: 3 # erasure coding 2+1 par défaut, CDC 7.8 et 8.5 : 3 copies
         parameters:
-          bulk: "true"
+          bulk: "false" # "true" donne 128 PG à ce pool, trop pour 3 OSD (250 max par OSD)
       preservePoolsOnDelete: true
       gateway:
         hostNetwork: false # sinon le S3 ouvre le port 80 sur un worker

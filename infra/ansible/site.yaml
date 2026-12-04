@@ -5,3 +5,4 @@
 - import_playbook: 03-cilium.yaml
 - import_playbook: 04-metallb.yaml
 - import_playbook: 05-argocd.yaml
+- import_playbook: 06-ceph.yaml

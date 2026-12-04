@@ -57,14 +57,17 @@
           - helm
           - nmap-ncat
         state: present
+        
     - name: Installer les modules noyau complets
       ansible.builtin.dnf:
         name: kernel-modules-extra
         state: latest
       register: kmods
+
     - name: Nettoyer les paquets orphelins
       ansible.builtin.dnf:
         autoremove: true
+
     - name: Redémarrer si nécessaire
       ansible.builtin.reboot:
       when: dnf_update.changed or kmods.changed

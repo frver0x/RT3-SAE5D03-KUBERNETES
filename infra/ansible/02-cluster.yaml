@@ -48,7 +48,7 @@
 
     - name: Attendre que l'API réponde sur la VIP
       ansible.builtin.wait_for:
-        host: "{{ vip }}"
+        host: "{{ private_vip }}"
         port: 6443
         delay: "{{ 20 if kube_vip_manifest is changed else 0 }}"  # le pod redémarre
         timeout: 180
@@ -76,6 +76,9 @@
         k8s_join: "{{ join_cmd.stdout }}"
         k8s_cert_key: "{{ certs.stdout_lines[-1] }}"
 
+
+# Pour les autres control planes
+
 - name: Joindre les autres control planes
   hosts: kube_controlplane[1:]
   become: true
@@ -99,6 +102,8 @@
         src: templates/kube-vip.yaml.j2
         dest: /etc/kubernetes/manifests/kube-vip.yaml
         mode: "0600"
+
+# Pour les workers
 
 - name: Joindre les workers
   hosts: kube_worker

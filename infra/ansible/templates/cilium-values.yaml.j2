@@ -1,6 +1,6 @@
 # templates/cilium-values.yaml.j2
-# Sans kube-proxy, Cilium doit joindre l'API directement : on passe par la VIP
-k8sServiceHost: {{ vip }}
+
+k8sServiceHost: {{ private_vip }}
 k8sServicePort: 6443
 ipam:
   mode: kubernetes

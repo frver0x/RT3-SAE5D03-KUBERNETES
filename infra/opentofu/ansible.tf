@@ -20,17 +20,31 @@ locals {
   }
 
   k8s_cluster_vars = {
-    vip                    = local.vip_ip
-    vip_public             = openstack_networking_floatingip_v2.vip.address
     k8s_version            = var.k8s_version
     crio_version           = var.crio_version
+
+    private_vip            = local.vip_ip
+    public_vip             = openstack_networking_floatingip_v2.vip.address
     pod_cidr               = var.pod_cidr
     service_cidr           = var.service_cidr
+
+    kube_config_path   = var.kube_config_path
     kube_proxy_replacement = var.kube_proxy_replacement
+
     metallb_cidr       = var.metallb_cidr
     metallb_gateway_ip = var.vip-argocd
     metallb_pool_range = "${cidrhost(var.metallb_cidr, 2)}-${cidrhost(var.metallb_cidr, 15)}" # .226-.239
     metallb_test_ip    = var.vip-argocd # 
+    metallb_version    = var.metallb_version
+    metallb_dir        = var.metallb_dir
+
+    argocd_chart_version = var.argocd_chart_version
+    argocd_values_path    = var.argocd_values_path
+
+    gateway_api_version = var.gateway_api_version
+    cilium_version      = var.cilium_version
+    cilium_operator_replicas = var.cilium_operator_replicas
+    cilium_values_path  = var.cilium_values_path
   }
 }
 

@@ -1,11 +1,12 @@
 # templates/argocd-values.yaml.j2
+
 # ArgoCD derrière la Gateway (07-gateway.yaml) : https://argocd.koy.internal
 # Service interne uniquement : la .225 appartient à la Gateway.
+
 server:
   service:
     type: ClusterIP
 # Le HTTPS est terminé par la Gateway : ArgoCD répond en HTTP derrière elle
-# (sinon boucle de redirections HTTP → HTTPS).
 configs:
   params:
     server.insecure: true

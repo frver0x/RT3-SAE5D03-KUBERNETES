@@ -28,6 +28,7 @@ import (
     "github.com/gophercloud/gophercloud/openstack"
     "github.com/gophercloud/gophercloud/openstack/blockstorage/v3/snapshots"
     "github.com/gophercloud/gophercloud/openstack/blockstorage/v3/volumes"
+    "github.com/gophercloud/gophercloud/openstack/compute/v2/extensions/keypairs"
     "github.com/gophercloud/gophercloud/openstack/compute/v2/servers"
     "github.com/gophercloud/gophercloud/openstack/identity/v3/projects"
     "github.com/gophercloud/gophercloud/openstack/imageservice/v2/images"
@@ -88,6 +89,7 @@ const (
     KindRouter     ResourceKind = "network/router"
     KindNetwork    ResourceKind = "network/network"
     KindSecGroup   ResourceKind = "network/security-group"
+    KindKeyPair    ResourceKind = "compute/keypair"
     KindProject    ResourceKind = "identity/project" // suppression optionnelle du projet Keystone
 )
 
@@ -104,6 +106,7 @@ var deletionOrder = []ResourceKind{
     KindRouter,     // g. routeurs
     KindNetwork,    // h. réseaux (et leurs subnets)
     KindSecGroup,   // i. groupes de sécurité (plus aucun port ne les référence)
+    KindKeyPair,    // j. clés SSH Nova utilisées par les instances du projet
 }
 
 /* -------------------------------------------------------------------------- */
@@ -117,6 +120,7 @@ type Resource struct {
     Name   string
     Status string
     Extra  string // informations complémentaires (taille, IP, device owner…)
+    UserID string // propriétaire (keypairs uniquement : elles sont liées à un utilisateur)
 }
 
 func (r Resource) label() string {
@@ -252,6 +256,7 @@ func (cl *Cleaner) Discover() {
         {KindRouter, cl.listRouters},
         {KindNetwork, cl.listNetworks},
         {KindSecGroup, cl.listSecGroups},
+        {KindKeyPair, cl.listKeyPairs},
     }
 
     for _, l := range listers {
@@ -394,6 +399,74 @@ func (cl *Cleaner) listServers() ([]Resource, error) {
             continue
         }
         out = append(out, Resource{Kind: KindServer, ID: s.ID, Name: s.Name, Status: s.Status})
+    }
+    return out, nil
+}
+
+// keyPairClient renvoie une copie du client compute en microversion 2.10,
+// requise pour cibler les keypairs d'un autre utilisateur (paramètre user_id).
+func keyPairClient(compute *gophercloud.ServiceClient) *gophercloud.ServiceClient {
+    kc := *compute
+    kc.Microversion = "2.10"
+    return &kc
+}
+
+// listKeyPairs retrouve les clés SSH du projet. Une keypair Nova appartient à un
+// utilisateur et non à un projet : on retient celles référencées par les instances
+// du projet, sauf si une instance d'un autre projet les utilise aussi.
+func (cl *Cleaner) listKeyPairs() ([]Resource, error) {
+    if cl.clients.Compute == nil {
+        return nil, errors.New("service compute indisponible")
+    }
+    pages, err := servers.List(cl.clients.Compute, servers.ListOpts{AllTenants: true}).AllPages()
+    if err != nil {
+        return nil, err
+    }
+    list, err := servers.ExtractServers(pages)
+    if err != nil {
+        return nil, err
+    }
+
+    type keyRef struct{ userID, name string }
+    var refs []keyRef
+    seen := map[keyRef]bool{}
+    shared := map[keyRef]bool{}
+    for _, s := range list {
+        if s.KeyName == "" {
+            continue
+        }
+        k := keyRef{s.UserID, s.KeyName}
+        if s.TenantID != cl.projectID {
+            shared[k] = true
+            continue
+        }
+        if !seen[k] {
+            seen[k] = true
+            refs = append(refs, k)
+        }
+    }
+
+    kc := keyPairClient(cl.clients.Compute)
+    out := make([]Resource, 0, len(refs))
+    for _, k := range refs {
+        if shared[k] {
+            cl.log.Warn("keypair utilisée par un autre projet, conservée", "name", k.name, "user_id", k.userID)
+            continue
+        }
+        kp, err := keypairs.Get(kc, k.name, keypairs.GetOpts{UserID: k.userID}).Extract()
+        if isNotFound(err) {
+            continue // déjà supprimée, seule l'instance la référence encore
+        }
+        if err != nil {
+            return nil, fmt.Errorf("keypair %q: %w", k.name, err)
+        }
+        out = append(out, Resource{
+            Kind:   KindKeyPair,
+            ID:     kp.Fingerprint, // pas d'UUID : le nom sert d'identifiant pour l'API
+            Name:   k.name,
+            Extra:  "user=" + k.userID,
+            UserID: k.userID,
+        })
     }
     return out, nil
 }
@@ -755,6 +828,10 @@ func (cl *Cleaner) deleteOne(r Resource) error {
     case KindSecGroup:
         // Les règles sont supprimées en cascade avec le groupe.
         return groups.Delete(cl.clients.Network, r.ID).ExtractErr()
+
+    case KindKeyPair:
+        return keypairs.Delete(keyPairClient(cl.clients.Compute), r.Name,
+            keypairs.DeleteOpts{UserID: r.UserID}).ExtractErr()
     }
     return fmt.Errorf("type de ressource non pris en charge: %s", r.Kind)
 }

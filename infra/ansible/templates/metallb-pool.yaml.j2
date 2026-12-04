@@ -1,5 +1,4 @@
 # templates/metallb-pool.yaml.j2
-# Pools MetalLB (plan d'adressage : {{ metallb_cidr }})
 
 # {{ metallb_gateway_ip }} réservée à la Gateway : jamais attribuée automatiquement
 apiVersion: metallb.io/v1beta1
@@ -16,7 +15,7 @@ metadata: {name: pool-koy, namespace: metallb-system}
 spec:
   addresses: ["{{ metallb_pool_range }}"]
 ---
-# Annonce L2 (ARP) uniquement sur le réseau des nœuds, pas sur le réseau Ceph
+# Annonce L2 (ARP) uniquement sur le réseau des nodes, pas sur le réseau Ceph
 apiVersion: metallb.io/v1beta1
 kind: L2Advertisement
 metadata: {name: l2-koy, namespace: metallb-system}

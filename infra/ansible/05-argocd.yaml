@@ -4,9 +4,6 @@
   become: true
   environment:
     KUBECONFIG: /etc/kubernetes/admin.conf
-  vars:
-    argocd_chart_version: 10.20.0              # ArgoCD v3.6.3
-    argocd_values_path: /etc/kubernetes/argocd-values.yaml
   tasks:
     - name: Déposer les values ArgoCD
       ansible.builtin.template:

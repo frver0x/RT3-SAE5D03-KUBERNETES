@@ -1,9 +1,11 @@
 # templates/argocd-values.yaml.j2
-# Provisoire : ArgoCD exposé directement sur l'IP de la Gateway.
-# Quand la Gateway existera : repasser en ClusterIP et retirer l'annotation, pour libérer l'IP.
+# ArgoCD derrière la Gateway (07-gateway.yaml) : https://argocd.koy.internal
+# Service interne uniquement : la .225 appartient à la Gateway.
 server:
   service:
-    type: LoadBalancer
-    annotations:
-      # Obligatoire : pool-gateway est en autoAssign: false
-      metallb.io/loadBalancerIPs: "{{ metallb_gateway_ip }}"
+    type: ClusterIP
+# Le HTTPS est terminé par la Gateway : ArgoCD répond en HTTP derrière elle
+# (sinon boucle de redirections HTTP → HTTPS).
+configs:
+  params:
+    server.insecure: true

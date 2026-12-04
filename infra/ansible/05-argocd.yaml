@@ -18,6 +18,7 @@
       ansible.builtin.command: helm repo add argo https://argoproj.github.io/argo-helm --force-update
       changed_when: false
 
+    # ArgoCD est en ClusterIP : il est exposé par la Gateway (07-gateway.yaml), https://argocd.koy.internal
     - name: Installer / mettre à jour ArgoCD (chart {{ argocd_chart_version }})
       ansible.builtin.command: >
         helm upgrade --install argocd argo/argo-cd
@@ -25,13 +26,3 @@
         --namespace argocd --create-namespace
         -f {{ argocd_values_path }}
         --wait --timeout 10m
-
-    - name: Vérifier que MetalLB a attribué {{ metallb_gateway_ip }} à ArgoCD
-      ansible.builtin.command: >
-        kubectl get svc argocd-server -n argocd
-        -o jsonpath={.status.loadBalancer.ingress[0].ip}
-      register: argocd_ip
-      changed_when: false
-      retries: 12
-      delay: 5
-      until: argocd_ip.stdout == metallb_gateway_ip

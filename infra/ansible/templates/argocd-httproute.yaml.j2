@@ -1,0 +1,15 @@
+# templates/argocd-httproute.yaml.j2
+# ArgoCD exposé par la Gateway : https://argocd.koy.internal
+# Le HTTPS est terminé par la Gateway : ArgoCD tourne en HTTP (server.insecure) derrière elle.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  parentRefs:
+    - {name: koy-gateway, namespace: gateway, sectionName: https}
+  hostnames: ["argocd.koy.internal"]
+  rules:
+    - backendRefs:
+        - {name: argocd-server, port: 80}

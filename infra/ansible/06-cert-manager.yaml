@@ -1,0 +1,71 @@
+---
+- name: cert-manager et autorité interne Koy
+  hosts: kube_controlplane[0]
+  become: true
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  vars:
+    cert_manager_version: v1.21.3
+    cert_manager_dir: /etc/kubernetes/cert-manager
+  tasks:
+    - name: Dossier des fichiers cert-manager
+      ansible.builtin.file:
+        path: "{{ cert_manager_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Déposer les values et le ClusterIssuer
+      ansible.builtin.template:
+        src: "templates/{{ item }}.yaml.j2"
+        dest: "{{ cert_manager_dir }}/{{ item }}.yaml"
+        mode: "0600"
+      loop: [cert-manager-values, koy-ca-issuer]
+
+    - name: Ajouter le dépôt Helm Jetstack
+      ansible.builtin.command: helm repo add jetstack https://charts.jetstack.io --force-update
+      changed_when: false
+
+    - name: Installer / mettre à jour cert-manager {{ cert_manager_version }}
+      ansible.builtin.command: >
+        helm upgrade --install cert-manager jetstack/cert-manager
+        --version {{ cert_manager_version }}
+        --namespace cert-manager --create-namespace
+        -f {{ cert_manager_dir }}/cert-manager-values.yaml
+        --wait --timeout 5m
+
+    # Autorité interne : clé créée une seule fois hors du cluster, chiffrée avec ansible-vault (ADR-0024, ADR-0027).
+    # copy déchiffre automatiquement files/koy-ca.key (mot de passe du vault requis au lancement).
+    - name: Déposer le certificat et la clé de l'autorité (temporaire)
+      ansible.builtin.copy:
+        src: "files/{{ item }}"
+        dest: "{{ cert_manager_dir }}/{{ item }}"
+        mode: "0600"
+      loop: [koy-ca.crt, koy-ca.key]
+      no_log: true
+
+    - name: Créer ou mettre à jour le secret koy-root-ca
+      ansible.builtin.shell: >
+        kubectl create secret tls koy-root-ca -n cert-manager
+        --cert={{ cert_manager_dir }}/koy-ca.crt
+        --key={{ cert_manager_dir }}/koy-ca.key
+        --dry-run=client -o yaml | kubectl apply -f -
+      register: ca_secret
+      changed_when: "'unchanged' not in ca_secret.stdout"
+      no_log: true
+
+    - name: Supprimer la clé de l'autorité du nœud
+      ansible.builtin.file:
+        path: "{{ cert_manager_dir }}/koy-ca.key"
+        state: absent
+
+    - name: Appliquer le ClusterIssuer koy-ca
+      ansible.builtin.command: kubectl apply -f {{ cert_manager_dir }}/koy-ca-issuer.yaml
+      register: issuer_apply
+      changed_when: "'unchanged' not in issuer_apply.stdout"
+      retries: 5
+      delay: 10
+      until: issuer_apply.rc == 0
+
+    - name: Attendre que koy-ca soit prêt
+      ansible.builtin.command: kubectl wait --for=condition=Ready clusterissuer/koy-ca --timeout=120s
+      changed_when: false

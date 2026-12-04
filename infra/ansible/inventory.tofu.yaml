@@ -1,0 +1,39 @@
+"k8s_cluster":
+  "children":
+    "kube_controlplane":
+      "hosts":
+        "k8s-cp-1":
+          "ansible_host": "10.202.200.32"
+          "ansible_ssh_common_args": "-o StrictHostKeyChecking=no"
+          "ansible_ssh_private_key_file": "/home/ver0x/Documents/SAE/SAE5.D03/infra/opentofu/ssh-key/id_ed25519"
+          "ansible_user": "cloud-user"
+          "private_ip": "192.168.50.11"
+    "kube_worker":
+      "hosts":
+        "k8s-worker-1":
+          "ansible_host": "10.202.201.198"
+          "ansible_ssh_common_args": "-o StrictHostKeyChecking=no"
+          "ansible_ssh_private_key_file": "/home/ver0x/Documents/SAE/SAE5.D03/infra/opentofu/ssh-key/id_ed25519"
+          "ansible_user": "cloud-user"
+          "private_ip": "192.168.50.21"
+  "vars":
+    "argocd_chart_version": "10.20.0"
+    "argocd_values_path": "/etc/kubernetes/argocd-values.yaml"
+    "cilium_operator_replicas": 1
+    "cilium_values_path": "/etc/kubernetes/cilium-values.yaml"
+    "cilium_version": "v1.20.5"
+    "crio_version": "v1.37"
+    "gateway_api_version": "v1.6.3"
+    "k8s_version": "v1.37"
+    "kube_config_path": "/etc/kubernetes/admin.conf"
+    "kube_proxy_replacement": true
+    "metallb_cidr": "192.168.50.224/28"
+    "metallb_dir": "/etc/kubernetes/metallb"
+    "metallb_gateway_ip": "192.168.50.225"
+    "metallb_pool_range": "192.168.50.226-192.168.50.239"
+    "metallb_test_ip": "192.168.50.225"
+    "metallb_version": "0.16.2"
+    "pod_cidr": "172.20.0.0/16"
+    "private_vip": "192.168.50.10"
+    "public_vip": "10.202.200.234"
+    "service_cidr": "172.21.0.0/16"

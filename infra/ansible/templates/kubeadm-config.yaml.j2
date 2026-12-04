@@ -1,4 +1,5 @@
 # templates/kubeadm-config.yaml.j2
+
 apiVersion: kubeadm.k8s.io/v1beta4
 kind: InitConfiguration
 localAPIEndpoint:
@@ -12,11 +13,11 @@ skipPhases:
 ---
 apiVersion: kubeadm.k8s.io/v1beta4
 kind: ClusterConfiguration
-controlPlaneEndpoint: "{{ vip }}:6443"
+controlPlaneEndpoint: "{{ private_vip }}:6443"
 apiServer:
   certSANs:
-    - {{ vip }}
-    - {{ vip_public }}
+    - {{ private_vip }}
+    - {{ public_vip }}
 networking:
   podSubnet: {{ pod_cidr }}
   serviceSubnet: {{ service_cidr }}

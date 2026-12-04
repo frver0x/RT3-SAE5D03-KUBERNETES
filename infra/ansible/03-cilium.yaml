@@ -1,3 +1,4 @@
+# Pour le premier control plane
 ---
 - name: Installation de Cilium
   hosts: kube_controlplane[0]
@@ -5,7 +6,6 @@
   environment:
     KUBECONFIG: /etc/kubernetes/admin.conf
   vars:
-    gateway_api_version: v1.6.3
     gateway_api_crds:
       - gatewayclasses
       - gateways
@@ -14,9 +14,6 @@
       - grpcroutes
       - backendtlspolicies
       - tlsroutes
-    cilium_version: 1.20.5
-    cilium_operator_replicas: 1
-    cilium_values_path: /etc/kubernetes/cilium-values.yaml
   tasks:
     # Les CRD Gateway API doivent exister avant Cilium (gatewayAPI.enabled)
     - name: CRD Gateway API {{ gateway_api_version }}

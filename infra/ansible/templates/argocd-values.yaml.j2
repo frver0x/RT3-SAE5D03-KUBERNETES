@@ -1,9 +1,7 @@
 # templates/argocd-values.yaml.j2
-# Provisoire : ArgoCD exposé directement sur l'IP de la Gateway.
-# Quand la Gateway existera : repasser en ClusterIP et retirer l'annotation, pour libérer l'IP.
+
 server:
   service:
     type: LoadBalancer
     annotations:
-      # Obligatoire : pool-gateway est en autoAssign: false
       metallb.io/loadBalancerIPs: "{{ metallb_gateway_ip }}"

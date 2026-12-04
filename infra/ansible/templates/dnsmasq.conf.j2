@@ -1,0 +1,14 @@
+# templates/dnsmasq.conf.j2
+# Zone koy.internal pour les postes de démo (ADR-0026 et ADR-0029).
+# Aucun serveur amont : un nom hors de koy.internal n'est pas résolu.
+user=dnsmasq
+group=dnsmasq
+no-resolv
+no-hosts
+# Écoute sur l'adresse privée, où arrive le trafic de l'IP flottante
+listen-address={{ private_ip }}
+local=/koy.internal/
+# Tous les noms en koy.internal vont vers la Gateway
+address=/koy.internal/{{ cluster.gateway_public_ip }}
+# Sauf l'API du cluster, qui passe par la VIP
+host-record=api.koy.internal,{{ cluster.public_vip }}

@@ -7,6 +7,8 @@
   vars:
     cert_manager_version: v1.21.3
     cert_manager_dir: /etc/kubernetes/cert-manager
+    # Clé et certificat de l'autorité : HORS du dépôt, sur la machine qui lance Ansible.
+    koy_ca_dir: "{{ lookup('env', 'HOME') }}/.koy-ca"
   tasks:
     - name: Dossier des fichiers cert-manager
       ansible.builtin.file:
@@ -33,11 +35,10 @@
         -f {{ cert_manager_dir }}/cert-manager-values.yaml
         --wait --timeout 5m
 
-    # Autorité interne : clé créée une seule fois hors du cluster, chiffrée avec ansible-vault (ADR-0024, ADR-0027).
-    # copy déchiffre automatiquement files/koy-ca.key (mot de passe du vault requis au lancement).
+    # Autorité interne : créée une seule fois par files/creer-autorite.sh, gardée hors du dépôt (ADR-0027).
     - name: Déposer le certificat et la clé de l'autorité (temporaire)
       ansible.builtin.copy:
-        src: "files/{{ item }}"
+        src: "{{ koy_ca_dir }}/{{ item }}"
         dest: "{{ cert_manager_dir }}/{{ item }}"
         mode: "0600"
       loop: [koy-ca.crt, koy-ca.key]

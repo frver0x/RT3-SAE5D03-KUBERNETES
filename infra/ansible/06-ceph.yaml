@@ -1,5 +1,5 @@
 ---
-# Ceph par Rook (#9). Valeurs dans infra/ceph.
+# Ceph par Rook (#9) : Ansible prépare les workers, ArgoCD installe les charts.
 - name: Préparer les workers pour Ceph
   hosts: kube_worker
   become: true
@@ -15,35 +15,28 @@
         state: present
         persistent: present
 
-- name: Installation de Rook et Ceph
+- name: Installation de Ceph par ArgoCD
   hosts: kube_controlplane[0]
   become: true
   environment:
     KUBECONFIG: /etc/kubernetes/admin.conf
   tasks:
-    - name: Déposer les valeurs de infra/ceph
+    - name: Déposer les Applications ArgoCD de Ceph
       ansible.builtin.copy:
-        src: "{{ playbook_dir }}/../ceph/{{ item }}/values.yaml"
-        dest: "/etc/kubernetes/{{ item }}-values.yaml"
+        src: "{{ playbook_dir }}/../argocd/ceph.yaml"
+        dest: /etc/kubernetes/argocd-ceph.yaml
         mode: "0600"
-      loop: [rook-ceph, ceph-csi-drivers, rook-ceph-cluster]
 
-    # Ordre de la doc Rook : opérateur, pilotes CSI, puis cluster
-    - name: Installer Rook, les pilotes CSI et le cluster Ceph
-      ansible.builtin.command: >
-        helm upgrade --install {{ item.name }} {{ item.name }}
-        --repo {{ item.repo }} --version {{ item.version }}
-        --namespace rook-ceph --create-namespace
-        -f /etc/kubernetes/{{ item.name }}-values.yaml
-      loop:
-        - { name: rook-ceph, repo: https://charts.rook.io/release, version: v1.21.3 }
-        - { name: ceph-csi-drivers, repo: https://ceph.github.io/ceph-csi-operator, version: 1.1.0 }
-        - { name: rook-ceph-cluster, repo: https://charts.rook.io/release, version: v1.21.3 }
+    - name: Donner les Applications à ArgoCD
+      ansible.builtin.command: kubectl apply -f /etc/kubernetes/argocd-ceph.yaml
+      register: ceph_apps
+      changed_when: "'created' in ceph_apps.stdout or 'configured' in ceph_apps.stdout"
 
-    - name: Attendre HEALTH_OK (20 min au plus)
+    # Les erreurs sont normales au début : le CephCluster n'existe pas encore
+    - name: Attendre HEALTH_OK (30 min au plus)
       ansible.builtin.command: kubectl -n rook-ceph get cephcluster rook-ceph -o jsonpath={.status.ceph.health}
       register: ceph_health
       changed_when: false
-      retries: 40
+      retries: 60
       delay: 30
       until: ceph_health.stdout == "HEALTH_OK"

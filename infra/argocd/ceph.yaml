@@ -1,0 +1,98 @@
+# Ceph par ArgoCD (#9). Appliqué par infra/ansible/06-ceph.yaml.
+# Charts dans les dépôts Helm, valeurs dans infra/ceph sur main.
+# Ordre opérateur, pilotes CSI, cluster : les retry attendent les CRD de l'opérateur.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rook-ceph
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://charts.rook.io/release
+      chart: rook-ceph
+      targetRevision: v1.21.3
+      helm:
+        valueFiles:
+          - $values/infra/ceph/rook-ceph/values.yaml
+    - repoURL: https://github.com/frver0x/RT3-SAE5D03-KUBERNETES.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: rook-ceph
+  syncPolicy:
+    automated: {}
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true # CRD trop gros pour l'annotation
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ceph-csi-drivers
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://ceph.github.io/ceph-csi-operator
+      chart: ceph-csi-drivers
+      targetRevision: 1.1.0
+      helm:
+        valueFiles:
+          - $values/infra/ceph/ceph-csi-drivers/values.yaml
+    - repoURL: https://github.com/frver0x/RT3-SAE5D03-KUBERNETES.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: rook-ceph
+  syncPolicy:
+    automated: {}
+    syncOptions:
+      - SkipDryRunOnMissingResource=true # CRD créés par rook-ceph
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rook-ceph-cluster
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://charts.rook.io/release
+      chart: rook-ceph-cluster
+      targetRevision: v1.21.3
+      helm:
+        valueFiles:
+          - $values/infra/ceph/rook-ceph-cluster/values.yaml
+    - repoURL: https://github.com/frver0x/RT3-SAE5D03-KUBERNETES.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: rook-ceph
+  syncPolicy:
+    # Pas de prune : ArgoCD ne supprime jamais le cluster Ceph et ses données.
+    automated:
+      prune: false
+    syncOptions:
+      - SkipDryRunOnMissingResource=true # CRD créés par rook-ceph
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

@@ -1,0 +1,42 @@
+---
+# Ceph par Rook (#9) : Ansible prépare les workers, ArgoCD installe les charts.
+- name: Préparer les workers pour Ceph
+  hosts: kube_worker
+  become: true
+  tasks:
+    - name: Installer lvm2 (demandé par Rook)
+      ansible.builtin.dnf:
+        name: lvm2
+        state: present
+
+    - name: Charger le module rbd
+      community.general.modprobe:
+        name: rbd
+        state: present
+        persistent: present
+
+- name: Installation de Ceph par ArgoCD
+  hosts: kube_controlplane[0]
+  become: true
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  tasks:
+    - name: Déposer les Applications ArgoCD de Ceph
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../argocd/ceph.yaml"
+        dest: /etc/kubernetes/argocd-ceph.yaml
+        mode: "0600"
+
+    - name: Donner les Applications à ArgoCD
+      ansible.builtin.command: kubectl apply -f /etc/kubernetes/argocd-ceph.yaml
+      register: ceph_apps
+      changed_when: "'created' in ceph_apps.stdout or 'configured' in ceph_apps.stdout"
+
+    # Les erreurs sont normales au début : le CephCluster n'existe pas encore
+    - name: Attendre HEALTH_OK (30 min au plus)
+      ansible.builtin.command: kubectl -n rook-ceph get cephcluster rook-ceph -o jsonpath={.status.ceph.health}
+      register: ceph_health
+      changed_when: false
+      retries: 60
+      delay: 30
+      until: ceph_health.stdout == "HEALTH_OK"

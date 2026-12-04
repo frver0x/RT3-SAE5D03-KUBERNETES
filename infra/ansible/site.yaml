@@ -7,3 +7,6 @@
 - import_playbook: 05-argocd.yaml
 - import_playbook: 06-cert-manager.yaml
 - import_playbook: 07-gateway.yaml
+# Ceph a besoin de 3 workers (3 mon, 3 copies) : sauté sur le 1+1
+- import_playbook: 08-ceph.yaml
+  when: groups['kube_worker'] | length >= 3

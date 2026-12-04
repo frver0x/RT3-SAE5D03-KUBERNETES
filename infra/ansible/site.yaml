@@ -5,4 +5,6 @@
 - import_playbook: 03-cilium.yaml
 - import_playbook: 04-metallb.yaml
 - import_playbook: 05-argocd.yaml
+# Ceph a besoin de 3 workers (3 mon, 3 copies) : sauté sur le 1+1
 - import_playbook: 06-ceph.yaml
+  when: groups['kube_worker'] | length >= 3

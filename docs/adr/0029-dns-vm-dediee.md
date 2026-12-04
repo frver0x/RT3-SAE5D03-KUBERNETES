@@ -1,6 +1,6 @@
 # ADR-0029 : VM dédiée au DNS local
 
-Statut : proposé
+Statut : accepté le 03/12/2026
 Date : 02/12/2026
 Auteur : Pierre Urtado
 Accord : Alexandre (PR #81)
@@ -28,20 +28,19 @@ Option 2, décidée en équipe le 02/12/2026, après l'échange avec le professe
 * Groupe de sécurité `dns-secgroup` : ping, 22 en TCP, 53 en TCP et en UDP, depuis 10.202.0.0/16.
 * La VM S3 n'ouvre pas le port 53 : seulement 22, 9000 et 9001.
 * Les sorties OpenTofu `dns_ip_privee` et `dns_ip_flottante` servent à la configuration par Ansible.
-* dnsmasq sera installé sur `dns-vm` par Ansible (AJ-23, Alexandre, #72).
+* dnsmasq sera installé sur `dns-vm` par Ansible (AJ-23, Pierre, #72).
 
 ## Conséquences
 
-* La recette passe à 8 VM, 22 vCPU et 68 Go. Au pic, avec le cluster de test, à 10 VM, 28 vCPU et 80 Go, ou 88 Go si le worker de test est aussi en k8s.worker. Gabarits de la PR #83 : m1.medium à 2 vCPU et 4 Go, k8s.worker à 4 vCPU et 16 Go.
-* Le quota du projet est passé à 28 vCPU, 88 Go et 12 instances, avec le compte admin partagé de la SAE (PR #83). Au pic, il ne reste aucune marge en vCPU.
-* Une IP flottante de plus, pour `dns-vm`.
+* La recette passe à 8 VM, 22 vCPU et 68 Go. Au pic, avec le cluster de test, à 10 VM, 28 vCPU et 88 Go : le worker de test est lui aussi en k8s.worker. Gabarits de la PR #83 : m1.medium à 2 vCPU et 4 Go, k8s.worker à 4 vCPU et 16 Go.
+* Le quota du projet est de 50 vCPU, 146,5 Go et 12 instances (relevé dans Horizon le 03/12/2026). La limite est le nombre d'instances : au pic, 10 VM sur 12.
+* Une IP flottante de plus, pour `dns-vm`. Le quota en permet 50, et 12 sont allouées (même relevé).
 * R29 ne couvre plus que la perte de la cible des sauvegardes.
-* Nouveau risque R37 : `dns-vm` en panne, plus de noms en `koy.internal` pour les postes de démo. Parade : dnsmasq sans état, réinstallé par Ansible, VM recréée par OpenTofu, repli par fichier `hosts`. Responsable : Alexandre.
+* Nouveau risque R37 : `dns-vm` en panne, plus de noms en `koy.internal` pour les postes de démo. Parade : dnsmasq sans état, réinstallé par Ansible, VM recréée par OpenTofu, repli par fichier `hosts`. Responsable : Pierre.
 * Les annexes v0.2 et le cahier des charges v0.2 sont à corriger aux endroits qui placent dnsmasq sur la VM S3.
 
 ## À vérifier avant le déploiement
 
-* Le quota d'IP flottantes du projet : `openstack quota show`.
 * Aucune IP flottante n'est protégée contre la destruction (pas de `prevent_destroy`), alors que R27 l'annonce.
 * Après l'apply, depuis un poste de démo : un nom en `koy.internal` répond avec l'IP de la Gateway, un nom hors de la zone ne répond pas.
-* Le port 53 de la VM S3 ne répond pas : `nc -zu <IP de la VM S3> 53`.
+* Le port 53 de la VM S3 ne répond pas : `dig @<IP de la VM S3> koy.internal +time=2 +tries=1` doit finir en timeout.

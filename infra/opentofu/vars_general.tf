@@ -1,6 +1,3 @@
-
-
-
 variable "k8s_version" {
   type    = string
   default = "v1.37"
@@ -41,4 +38,59 @@ variable "team_ssh_keys" {
 variable "ssh_priv_key" {
   type    = string
   default = "./ssh-key/id_ed25519"
+}
+
+###########################################################################
+########################### Services Kubernetes ###########################  
+###########################################################################
+
+variable "kube_config_path" {
+  type    = string
+  default = "/etc/kubernetes/admin.conf"
+}
+
+# 1. Cilium
+
+variable "gateway_api_version" {
+  type    = string
+  default = "v1.6.3"
+}
+
+variable "cilium_version" {
+  type    = string
+  default = "v1.20.5"
+}
+
+variable "cilium_operator_replicas" {
+  type    = number
+  default = 1
+}
+
+variable "cilium_values_path" {
+  type    = string
+  default = "/etc/kubernetes/cilium-values.yaml"
+}
+
+# 2. MetalLB
+
+variable "metallb_version" {
+  type    = string
+  default = "0.16.2"
+}
+
+variable "metallb_dir" {
+  type    = string
+  default = "/etc/kubernetes/metallb"
+}
+
+# 3. ArgoCD 
+
+variable "argocd_chart_version" {
+  type    = string
+  default = "10.20.0" # ArgoCD v3.6.3
+}
+
+variable "argocd_values_path" {
+  type    = string
+  default = "/etc/kubernetes/argocd-values.yaml"
 }

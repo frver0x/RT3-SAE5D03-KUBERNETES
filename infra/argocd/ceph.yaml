@@ -1,4 +1,4 @@
-# Ceph par ArgoCD (#9). Appliqué par infra/ansible/06-ceph.yaml.
+# Ceph par ArgoCD (#9). Appliqué par infra/ansible/08-ceph.yaml.
 # Charts dans les dépôts Helm, valeurs dans infra/ceph sur main.
 # Ordre opérateur, pilotes CSI, cluster : les retry attendent les CRD de l'opérateur.
 apiVersion: argoproj.io/v1alpha1

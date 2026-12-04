@@ -5,9 +5,7 @@
   environment:
     KUBECONFIG: /etc/kubernetes/admin.conf
   vars:
-    metallb_version: 0.16.2
     metallb_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
-    metallb_dir: /etc/kubernetes/metallb
   tasks:
     - name: Dossier des fichiers MetalLB
       ansible.builtin.file:

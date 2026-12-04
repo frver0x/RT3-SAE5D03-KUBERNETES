@@ -1,0 +1,8 @@
+# templates/cert-manager-values.yaml.j2
+# cert-manager {{ cert_manager_version }} : CRD installées par le chart, prise en charge de Gateway API
+crds:
+  enabled: true
+config:
+  apiVersion: controller.config.cert-manager.io/v1alpha1
+  kind: ControllerConfiguration
+  enableGatewayAPI: true

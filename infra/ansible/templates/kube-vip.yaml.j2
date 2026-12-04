@@ -39,7 +39,7 @@ spec:
     - name: vip_retryperiod
       value: "2"
     - name: address
-      value: {{ vip }}
+      value: {{ private_vip }}
     - name: prometheus_server
       value: :2112
     image: ghcr.io/kube-vip/kube-vip:{{ kube_vip_version }}

@@ -5,9 +5,5 @@ terraform {
       source  = "terraform-provider-openstack/openstack"
       version = "3.4.0"
     }
-    local = {
-      source  = "hashicorp/local"
-      version = "~> 2.5"
-    }
   }
 }

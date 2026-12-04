@@ -25,7 +25,6 @@ locals {
 
     private_vip            = local.vip_ip
     public_vip             = openstack_networking_floatingip_v2.vip.address
-    gateway_public_ip      = openstack_networking_floatingip_v2.vip-argocd.address # lu par dns.yaml
     pod_cidr               = var.pod_cidr
     service_cidr           = var.service_cidr
 

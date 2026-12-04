@@ -1,0 +1,56 @@
+---
+- name: Gateway HTTPS koy.internal
+  hosts: kube_controlplane[0]
+  become: true
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  vars:
+    gateway_dir: /etc/kubernetes/gateway
+  tasks:
+    - name: Dossier des fichiers Gateway
+      ansible.builtin.file:
+        path: "{{ gateway_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Déposer la Gateway et la route ArgoCD
+      ansible.builtin.template:
+        src: "templates/{{ item }}.yaml.j2"
+        dest: "{{ gateway_dir }}/{{ item }}.yaml"
+        mode: "0600"
+      loop: [gateway, argocd-httproute]
+
+    - name: Appliquer la Gateway
+      ansible.builtin.command: kubectl apply -f {{ gateway_dir }}/gateway.yaml
+      register: gw_apply
+      changed_when: "'unchanged' not in gw_apply.stdout"
+
+    # ArgoCD vient de libérer la .225 (passage en ClusterIP dans 05-argocd) : on laisse le temps à MetalLB
+    - name: Attendre que MetalLB attribue {{ metallb_gateway_ip }} à la Gateway
+      ansible.builtin.command: >
+        kubectl get gateway koy-gateway -n gateway -o jsonpath={.status.addresses[0].value}
+      register: gw_ip
+      changed_when: false
+      retries: 24
+      delay: 5
+      until: gw_ip.stdout == metallb_gateway_ip
+
+    - name: Attendre que la Gateway soit programmée
+      ansible.builtin.command: >
+        kubectl wait --for=condition=Programmed gateway/koy-gateway -n gateway --timeout=180s
+      changed_when: false
+
+    # Le Certificate est créé par cert-manager quelques secondes après la Gateway
+    - name: Attendre le certificat *.koy.internal
+      ansible.builtin.command: >
+        kubectl wait --for=condition=Ready certificate/koy-wildcard-tls -n gateway --timeout=30s
+      register: cert_wait
+      changed_when: false
+      retries: 12
+      delay: 10
+      until: cert_wait.rc == 0
+
+    - name: Appliquer la route ArgoCD
+      ansible.builtin.command: kubectl apply -f {{ gateway_dir }}/argocd-httproute.yaml
+      register: route_apply
+      changed_when: "'unchanged' not in route_apply.stdout"

@@ -1,0 +1,10 @@
+# templates/koy-ca-issuer.yaml.j2
+# Émetteur de l'autorité interne Koy (ADR-0027) : signe les certificats *.koy.internal
+# avec le secret koy-root-ca (namespace cert-manager), créé par Ansible depuis files/koy-ca.*
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: koy-ca
+spec:
+  ca:
+    secretName: koy-root-ca

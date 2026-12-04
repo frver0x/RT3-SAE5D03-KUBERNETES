@@ -19,6 +19,19 @@ cephClusterSpec:
     # À vérifier avec "lsblk -f" : Rook ne doit prendre que le disque Ceph.
     deviceFilter: "^vdb$"
 
+  # CPU réservé baissé : environ 12 vCPU par défaut, tout ce qu'ont les 3 workers.
+  # Pas de limite CPU dans le chart, les démons peuvent prendre plus si c'est libre.
+  resources:
+    mon:
+      requests:
+        cpu: 300m
+    osd:
+      requests:
+        cpu: 500m
+    mgr:
+      requests:
+        cpu: 200m
+
 # Disques et dossiers partagés : déjà 3 copies dans le chart, rien à changer.
 # S3 : Helm remplace toute la liste, on remet donc les valeurs utiles.
 cephObjectStores:
@@ -42,7 +55,7 @@ cephObjectStores:
           limits:
             memory: 2Gi
           requests:
-            cpu: 1000m
+            cpu: 300m
             memory: 1Gi
         instances: 1
         priorityClassName: system-cluster-critical

@@ -18,6 +18,7 @@ apiServer:
   certSANs:
     - {{ private_vip }}
     - {{ public_vip }}
+    - api.koy.internal
 networking:
   podSubnet: {{ pod_cidr }}
   serviceSubnet: {{ service_cidr }}

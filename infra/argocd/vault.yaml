@@ -1,0 +1,40 @@
+# Vault par ArgoCD (#3). Appliqué par infra/ansible/09-vault.yaml.
+# Chart dans le dépôt Helm, valeurs et certificat TLS dans infra/vault sur main.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vault
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://helm.releases.hashicorp.com
+      chart: vault
+      targetRevision: 0.35.0
+      helm:
+        valueFiles:
+          - $values/infra/vault/values.yaml
+    - repoURL: https://github.com/frver0x/RT3-SAE5D03-KUBERNETES.git
+      targetRevision: main
+      ref: values
+    # Le certificat seul : values.yaml n'est pas un manifeste
+    - repoURL: https://github.com/frver0x/RT3-SAE5D03-KUBERNETES.git
+      targetRevision: main
+      path: infra/vault
+      directory:
+        include: certificate.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vault
+  syncPolicy:
+    # Pas de prune : ArgoCD ne supprime jamais Vault et ses données.
+    automated:
+      prune: false
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

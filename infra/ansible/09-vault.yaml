@@ -1,0 +1,29 @@
+---
+# Vault par ArgoCD (#3). Initialisation et descellement à la main : docs/securite/vault.md
+- name: Installation de Vault par ArgoCD
+  hosts: kube_controlplane[0]
+  become: true
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  tasks:
+    - name: Déposer l'Application ArgoCD de Vault
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../argocd/vault.yaml"
+        dest: /etc/kubernetes/argocd-vault.yaml
+        mode: "0600"
+
+    - name: Donner l'Application à ArgoCD
+      ansible.builtin.command: kubectl apply -f /etc/kubernetes/argocd-vault.yaml
+      register: vault_app
+      changed_when: "'created' in vault_app.stdout or 'configured' in vault_app.stdout"
+
+    # Scellés, les pods restent 0/1 : on attend seulement qu'ils tournent
+    - name: Attendre les 3 pods Vault (10 min au plus)
+      ansible.builtin.command: >
+        kubectl -n vault get pods -l app.kubernetes.io/name=vault,component=server
+        -o jsonpath={.items[*].status.phase}
+      register: vault_pods
+      changed_when: false
+      retries: 20
+      delay: 30
+      until: vault_pods.stdout.split() | select('equalto', 'Running') | list | length == 3

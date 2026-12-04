@@ -10,3 +10,6 @@
 # Ceph a besoin de 3 workers (3 mon, 3 copies) : sauté sur le 1+1
 - import_playbook: 08-ceph.yaml
   when: groups['kube_worker'] | length >= 3
+# Vault stocke ses données sur ceph-block : même condition que Ceph
+- import_playbook: 09-vault.yaml
+  when: groups['kube_worker'] | length >= 3
